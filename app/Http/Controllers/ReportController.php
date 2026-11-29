@@ -145,6 +145,17 @@ class ReportController extends Controller
                 ->map(fn($g) => $g->sum('amount'));
         }
 
+        // Add day of week information for each date
+        $groupedByPeriodWithDays = [];
+        foreach ($groupedByPeriod as $date => $amount) {
+            $groupedByPeriodWithDays[$date] = [
+                'amount' => $amount,
+                'day_of_week' => in_array($range, ['This Year', 'All Time']) 
+                    ? null 
+                    : Carbon::parse($date)->format('l')
+            ];
+        }
+
 
         if ($categoriseToSections) {
             // Return section, category and total amount eg Men Hair Team - 50000, Women Hair Team - 70000
@@ -223,6 +234,7 @@ class ReportController extends Controller
             'total_income' => $totalIncome,
             'grouped' => $groupedByService,
             'grouped_by_period' => $groupedByPeriod,
+            'grouped_by_period_with_days' => $groupedByPeriodWithDays,
             'daily_goal' => $dailyGoalTotal,
             'daily_percentage' => round($dailyPercentage),
             'total_days' => $totalDays,

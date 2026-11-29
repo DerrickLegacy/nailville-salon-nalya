@@ -699,8 +699,9 @@
                     // Handle employee data
                     this.updateEmployeeData(data.selectedEmpData);
 
-                    // Update income table
-                    this.updateIncomeTable(data.grouped_by_period);
+                    // Update income table - use new format if available, fallback to old format
+                    const periodData = data.grouped_by_period_with_days || data.grouped_by_period;
+                    this.updateIncomeTable(periodData);
 
                     // Update rolling counters
                     this.updateRollingCounters(data);
@@ -754,18 +755,37 @@
                     tbody.empty();
                     let totalIncome = 0;
 
-                    const groupedData = Object.entries(groupedByPeriod).map(([label, value]) => ({
-                        label,
-                        value: Number(value)
-                    }));
+                    // Check if we have the new format with days
+                    const hasNewFormat = groupedByPeriod && Object.values(groupedByPeriod).some(item => 
+                        typeof item === 'object' && item.hasOwnProperty('amount')
+                    );
+
+                    let groupedData;
+                    if (hasNewFormat) {
+                        // New format: {date: {amount: xxx, day_of_week: 'Monday'}}
+                        groupedData = Object.entries(groupedByPeriod).map(([label, data]) => ({
+                            label,
+                            value: Number(data.amount),
+                            day: data.day_of_week || ''
+                        }));
+                    } else {
+                        // Old format: {date: amount}
+                        groupedData = Object.entries(groupedByPeriod).map(([label, value]) => ({
+                            label,
+                            value: Number(value),
+                            day: ''
+                        }));
+                    }
 
                     groupedData.sort((a, b) => new Date(a.label) - new Date(b.label));
 
                     groupedData.forEach(item => {
                         totalIncome += item.value;
+                        // Combine day of week and date: "Sunday, 2026-11-29"
+                        const displayLabel = item.day ? `${item.day}, ${item.label}` : item.label;
                         tbody.append(`
                             <tr>
-                                <td class="px-6 py-3">${item.label}</td>
+                                <td class="px-6 py-3">${displayLabel}</td>
                                 <td class="text-right px-6 py-3">${item.value.toLocaleString()}</td>
                             </tr>
                         `);
@@ -779,9 +799,11 @@
                 },
 
                 updateRollingCounters(data) {
+                    // Use new format if available, fallback to old format
+                    const periodData = data.grouped_by_period_with_days || data.grouped_by_period;
                     const {
                         totalIncome
-                    } = this.updateIncomeTable(data.grouped_by_period);
+                    } = this.updateIncomeTable(periodData);
 
                     this.rollSlots(data.expected_income_target, 'expected_income', 800, 100);
                     this.rollSlots(totalIncome, 'achieved_income', 800, 100);
@@ -810,10 +832,12 @@
                 },
 
                 updateCharts(data) {
+                    // Use new format if available, fallback to old format
+                    const periodData = data.grouped_by_period_with_days || data.grouped_by_period;
                     const {
                         groupedData,
                         totalIncome
-                    } = this.updateIncomeTable(data.grouped_by_period);
+                    } = this.updateIncomeTable(periodData);
                     const {
                         percentageAchievementNumeric
                     } = this.updateRollingCounters(data);
