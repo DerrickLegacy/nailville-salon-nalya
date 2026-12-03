@@ -20,12 +20,11 @@
         </div>
 
         <!-- Filters Section -->
-        <div class="bg-white dark:bg-gray-800 shadow-lg rounded-xl p-6 mb-6">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">Filters</h3>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Action</label>
-                    <select id="filterAction" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
+        <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4 mb-6">
+            <div class="flex flex-wrap items-end gap-3">
+                <div class="flex-1 min-w-[150px]">
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Action</label>
+                    <select id="filterAction" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                         <option value="">All Actions</option>
                         <option value="create">Create</option>
                         <option value="update">Update</option>
@@ -34,9 +33,9 @@
                         <option value="logout">Logout</option>
                     </select>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Model Type</label>
-                    <select id="filterModelType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
+                <div class="flex-1 min-w-[150px]">
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Model Type</label>
+                    <select id="filterModelType" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                         <option value="">All Models</option>
                         <option value="Transaction">Transaction</option>
                         <option value="Employee">Employee</option>
@@ -44,22 +43,22 @@
                         <option value="Service">Service</option>
                     </select>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">From Date</label>
-                    <input type="date" id="filterFromDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
+                <div class="flex-1 min-w-[140px]">
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">From Date</label>
+                    <input type="date" id="filterFromDate" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">To Date</label>
-                    <input type="date" id="filterToDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
+                <div class="flex-1 min-w-[140px]">
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">To Date</label>
+                    <input type="date" id="filterToDate" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                 </div>
-            </div>
-            <div class="mt-4 flex space-x-2">
-                <button id="applyFiltersBtn" class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700">
-                    Apply Filters
-                </button>
-                <button id="resetFiltersBtn" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
-                    Reset
-                </button>
+                <div class="flex gap-2">
+                    <button id="applyFiltersBtn" class="px-3 py-1.5 text-sm bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors">
+                        Apply
+                    </button>
+                    <button id="resetFiltersBtn" class="px-3 py-1.5 text-sm bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition-colors">
+                        Reset
+                    </button>
+                </div>
             </div>
         </div>
 
