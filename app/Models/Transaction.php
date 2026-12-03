@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\LogsActivity;
 
 class Transaction extends Model
 {
+    use LogsActivity;
+
     // If your table is 'transactions', you don't need to specify $table
     // $table = 'transactions';
 
@@ -49,5 +52,45 @@ class Transaction extends Model
     public function service()
     {
         return $this->belongsTo(Service::class, 'service_description', 'id');
+    }
+
+    /**
+     * Get all services for this transaction (many-to-many)
+     */
+    public function services()
+    {
+        return $this->belongsToMany(
+            Service::class,
+            'transaction_services',
+            'transaction_id',
+            'service_id'
+        )->withPivot('quantity', 'price_at_time', 'created_at');
+    }
+
+    /**
+     * Get services as comma-separated string
+     */
+    public function getServicesDisplayAttribute()
+    {
+        if ($this->services->isNotEmpty()) {
+            return $this->services->pluck('name')->join(', ');
+        }
+        
+        // Fallback to old single service
+        if ($this->service) {
+            return $this->service->name;
+        }
+        
+        return $this->service_description ?? 'N/A';
+    }
+
+    /**
+     * Get total from services
+     */
+    public function getCalculatedTotalAttribute()
+    {
+        return $this->services->sum(function ($service) {
+            return $service->pivot->price_at_time * $service->pivot->quantity;
+        });
     }
 }

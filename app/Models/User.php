@@ -9,6 +9,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Sanctum\HasApiTokens;
+use App\Traits\LogsActivity;
 
 class User extends Authenticatable
 {
@@ -17,6 +18,7 @@ class User extends Authenticatable
     use HasProfilePhoto;
     use Notifiable;
     use TwoFactorAuthenticatable;
+    use LogsActivity;
 
 
     /**
@@ -29,7 +31,8 @@ class User extends Authenticatable
         'email',
         'password',
         'admin',
-        'activity'
+        'activity',
+        'can_initiate_transactions'
     ];
 
     /**
@@ -53,7 +56,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'admin' => 'boolean',
         'was_deleted' => 'boolean',
-
+        'can_initiate_transactions' => 'boolean',
     ];
 
     /**

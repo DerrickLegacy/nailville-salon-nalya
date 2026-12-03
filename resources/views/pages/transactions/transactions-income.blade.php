@@ -100,38 +100,43 @@
                                 </div>
                             </div>
 
-                            <!-- Service/Expense and Amount Grid -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                                @if ($transactionType === 'Income')
-                                <!-- Service Offered -->
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                        {{ $transactionType }} Service
-                                    </label>
-                                    <select name="service_offered" id="service_offered"
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 text-sm sm:text-base"
-                                        required>
-                                        <option value="">-- Select Service --</option>
-                                        @foreach ($services as $service)
-                                        <option value="{{ $service->name }}" data-price="{{ $service->price }}"
-                                            data-service-id="{{ $service->id }}">
-                                            {{ $service->name }}
-                                        </option>
-                                        @endforeach
-                                    </select>
-                                    <input type="hidden" name="service_id" id="service_id" required />
+                            <!-- Services Selection with Dynamic Rows -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Services <span class="text-red-500">*</span>
+                                </label>
+                                
+                                <div id="services-container" class="space-y-2">
+                                    <!-- Service Row Template (Initial) -->
+                                    <div class="service-row flex items-center gap-2">
+                                        <select name="service_ids[]" class="service-select flex-1 px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
+                                            <option value="">Select Service</option>
+                                            @foreach ($services as $service)
+                                            <option value="{{ $service->id }}" data-price="{{ $service->price }}">{{ $service->name }}</option>
+                                            @endforeach
+                                        </select>
+                                        <input type="number" name="service_prices[]" placeholder="Price" class="service-price w-32 px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100" step="0.01" min="0">
+                                        <button type="button" class="remove-service-btn px-2 py-1.5 text-sm text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300" style="display: none;">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
                                 </div>
-                                @endif
-
-                                <!-- Amount -->
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                        Amount
-                                    </label>
-                                    <input type="text" id="amount_display"
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 text-sm sm:text-base"
-                                        required>
-                                    <input type="hidden" id="amount" name="amount">
+                                
+                                <button type="button" id="add-service-btn" class="mt-2 px-3 py-1.5 text-sm bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded border border-gray-300 dark:border-gray-600 transition-colors">
+                                    + Add Service
+                                </button>
+                                
+                                <div class="mt-3 p-2 bg-blue-50 dark:bg-gray-600 rounded border border-blue-200 dark:border-gray-500">
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-gray-700 dark:text-gray-300">
+                                            Total Services: <strong id="totalServices" class="text-purple-600 dark:text-purple-400">0</strong>
+                                        </span>
+                                        <span class="text-gray-700 dark:text-gray-300">
+                                            Total Amount: <strong id="calculatedTotal" class="text-purple-600 dark:text-purple-400">UGX 0</strong>
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
 
@@ -194,10 +199,17 @@
                                     <select name="employee_id"
                                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 text-sm sm:text-base"
                                         required>
-                                        <option value="">-- Select Employee --</option>
-                                        @foreach ($employees as $employee)
-                                        <option value="{{ $employee['id'] }}" data-salary="{{ $employee['salary'] }}">{{ $employee['name'] }}</option>
-                                        @endforeach
+                                        <option value="">-- Select Person --</option>
+                                        <optgroup label="Employees">
+                                            @foreach ($employees as $employee)
+                                            <option value="{{ $employee['id'] }}" data-salary="{{ $employee['salary'] }}" data-type="employee">{{ $employee['name'] }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                        <optgroup label="Managers / System Users">
+                                            @foreach ($systemUsers as $user)
+                                            <option value="{{ $user['id'] }}" data-salary="{{ $user['salary'] }}" data-type="user">{{ $user['name'] }}</option>
+                                            @endforeach
+                                        </optgroup>
                                     </select>
                                 </div>
                             </div>
@@ -399,34 +411,88 @@
 
     <!-- Include html2pdf library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <!-- jQuery for service price -->
+    
+    <!-- jQuery for multi-service dynamic rows -->
     <script>
         $(document).ready(function() {
-            $('#amount').val(parseFloat($('#amount_display').val().replace(/,/g, '')));
-            $('#service_offered').on('change', function() {
+            // Auto-fill price when service is selected
+            $(document).on('change', '.service-select', function() {
                 let selectedOption = $(this).find('option:selected');
-                let rawPrice = selectedOption.data('price');
-                let service_id = selectedOption.data('service-id'); // use data-service-id
-                if (rawPrice) {
-                    let formatted = Number(rawPrice).toLocaleString('en-US');
-                    $('#amount_display').val(formatted);
-                    $('#amount').val(rawPrice);
-                    $('#service_id').val(service_id);
-                } else {
-                    $('#amount_display').val('');
-                    $('#service_id').val('');
-                    $('#amount').val('');
+                let defaultPrice = selectedOption.data('price');
+                let priceInput = $(this).closest('.service-row').find('.service-price');
+                
+                if (defaultPrice && !priceInput.val()) {
+                    priceInput.val(defaultPrice);
                 }
+                
+                calculateTotal();
             });
-
-            $('#amount_display').on('input', function() {
-                let inputVal = $(this).val().replace(/,/g, '');
-                if (!isNaN(inputVal) && inputVal.trim() !== '') {
-                    $('#amount').val(parseFloat(inputVal));
+            
+            // Recalculate when price is manually changed
+            $(document).on('input', '.service-price', function() {
+                calculateTotal();
+            });
+            
+            // Add new service row
+            $('#add-service-btn').on('click', function() {
+                let newRow = `
+                    <div class="service-row flex items-center gap-2">
+                        <select name="service_ids[]" class="service-select flex-1 px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
+                            <option value="">Select Service</option>
+                            @foreach ($services as $service)
+                            <option value="{{ $service->id }}" data-price="{{ $service->price }}">{{ $service->name }}</option>
+                            @endforeach
+                        </select>
+                        <input type="number" name="service_prices[]" placeholder="Price" class="service-price w-32 px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100" step="0.01" min="0">
+                        <button type="button" class="remove-service-btn px-2 py-1.5 text-sm text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                $('#services-container').append(newRow);
+                updateRemoveButtons();
+            });
+            
+            // Remove service row
+            $(document).on('click', '.remove-service-btn', function() {
+                $(this).closest('.service-row').remove();
+                calculateTotal();
+                updateRemoveButtons();
+            });
+            
+            // Calculate total amount
+            function calculateTotal() {
+                let total = 0;
+                let count = 0;
+                
+                $('.service-row').each(function() {
+                    let serviceId = $(this).find('.service-select').val();
+                    let price = parseFloat($(this).find('.service-price').val()) || 0;
+                    
+                    if (serviceId && price > 0) {
+                        total += price;
+                        count++;
+                    }
+                });
+                
+                $('#totalServices').text(count);
+                $('#calculatedTotal').text('UGX ' + total.toLocaleString('en-US'));
+            }
+            
+            // Show/hide remove buttons
+            function updateRemoveButtons() {
+                let rowCount = $('.service-row').length;
+                if (rowCount > 1) {
+                    $('.remove-service-btn').show();
                 } else {
-                    $('#amount').val('');
+                    $('.remove-service-btn').hide();
                 }
-            });
+            }
+            
+            // Initial state
+            updateRemoveButtons();
         });
     </script>
 
@@ -574,25 +640,25 @@
 
                     // Update the columns configuration to dynamically handle both Income and Expense
                     columns: [{
-                            data: "date",
+                            data: "created_at", // Changed from "date" to "created_at"
                             render: function(data) {
                                 if (!data) return 'N/A';
-
-                                const date = new Date(data);
-
-                                const datePart = date.toLocaleDateString('en-GB', {
-                                    day: '2-digit',
-                                    month: 'short',
-                                    year: 'numeric'
-                                });
-
-                                return `${datePart}`;
+                                // Show created_at timestamp instead of date: "2026-12-03 20:42"
+                                return data; // Already formatted by backend as 'Y-m-d H:i'
                             }
                         },
                         {
                             data: null,
                             render: function(data, type, row) {
-                                if (row.service && row.service.service_name) {
+                                // Show multiple services if available
+                                if (row.services && row.services.length > 0) {
+                                    // Display as comma-separated names
+                                    let serviceNames = row.services.map(s => s.name).join(', ');
+                                    if (serviceNames.length > 50) {
+                                        serviceNames = serviceNames.substring(0, 50) + '...';
+                                    }
+                                    return serviceNames;
+                                } else if (row.service && row.service.service_name) {
                                     return row.service.service_name;
                                 } else if (row.service_description) {
                                     return row.service_description;

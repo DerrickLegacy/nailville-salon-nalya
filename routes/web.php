@@ -152,6 +152,13 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
         Route::delete('/delete-system-user/{id}', [App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('destroy');
     });
 
+    // Admin Activity Logs
+    Route::prefix('admin/activity-logs')->name('admin.activity-logs.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('index');
+        Route::get('/list', [App\Http\Controllers\Admin\ActivityLogController::class, 'list'])->name('list');
+        Route::get('/{id}', [App\Http\Controllers\Admin\ActivityLogController::class, 'show'])->name('show');
+    });
+
     // Notifications
     Route::prefix('notifications')->name('notifications.')->group(function () {
         Route::get('/', [App\Http\Controllers\NotificationController::class, 'index'])->name('index');

@@ -61,7 +61,8 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
-            'is_admin' => ['required', 'boolean', 'in:0,1']
+            'is_admin' => ['required', 'boolean', 'in:0,1'],
+            'can_initiate_transactions' => ['nullable', 'boolean']
         ]);
 
         if ($validator->fails()) {
@@ -78,6 +79,7 @@ class UserController extends Controller
             'password' => Hash::make($request->password),
             'admin' => $adminValue,
             'activity' => 'Active',
+            'can_initiate_transactions' => $request->input('can_initiate_transactions', false),
         ]);
 
         return redirect()->route('admin.users.index')
@@ -104,7 +106,8 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $id],
             'password' => ['nullable', 'string', 'confirmed', Password::defaults()],
-            'admin' => ['required', 'boolean', 'in:0,1']
+            'admin' => ['required', 'boolean', 'in:0,1'],
+            'can_initiate_transactions' => ['nullable', 'boolean']
         ]);
 
         if ($validator->fails()) {
@@ -116,6 +119,7 @@ class UserController extends Controller
         $user->name = $request->name;
         $user->email = $request->email;
         $user->admin = $request->admin;
+        $user->can_initiate_transactions = $request->input('can_initiate_transactions', false);
 
         if ($request->filled('password')) {
             $user->password = Hash::make($request->password);

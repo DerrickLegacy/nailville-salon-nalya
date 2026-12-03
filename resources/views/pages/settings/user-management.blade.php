@@ -171,8 +171,8 @@
         function initializeTable() {
             table = new DataTable('#employersTable', {
                 responsive: true,
-                pageLength: 25,
-                lengthMenu: [25, 50, 100],
+                pageLength: 10, // Changed from 25 to 10
+                lengthMenu: [10, 25, 50, 100, 250, 500], // Added 250 and 500 options
                 ajax: {
                     url: "{{ route('settings.list') }}",
                     data: function(d) {

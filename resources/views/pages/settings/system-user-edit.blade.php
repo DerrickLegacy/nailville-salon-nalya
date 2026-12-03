@@ -68,6 +68,21 @@
                     @enderror
                 </div>
 
+                <!-- Can Initiate Transactions -->
+                <div class="mb-6">
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" name="can_initiate_transactions" value="1"
+                            {{ old('can_initiate_transactions', $user->can_initiate_transactions) ? 'checked' : '' }}
+                            class="w-4 h-4 text-violet-600 border-gray-300 rounded focus:ring-violet-500">
+                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Can Initiate Transactions
+                            <span class="block text-xs text-gray-500 dark:text-gray-400 font-normal">
+                                Allow this user to appear in transaction "Initiated By" dropdown
+                            </span>
+                        </span>
+                    </label>
+                </div>
+
                 <!-- Password Section -->
                 <div class="mb-6 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                     <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Change Password (Optional)</h3>

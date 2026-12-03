@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use App\Models\Employee;
 use App\Models\Service;
 use App\Models\Notification;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
@@ -22,11 +23,27 @@ class TransactionController extends Controller
     {
         $loggedInUser = Auth::user()->name;
 
+        // Get active employees
         $employees = Employee::where('work_status', 'Active')->get()->map(fn($e) => [
             'id'   => $e->employee_id,
             'name' => $e->full_name,
             'salary' => $e->salary,
+            'type' => 'employee', // Add type to differentiate
         ]);
+
+        // Get active system users who can initiate transactions
+        $systemUsers = User::where('activity', 'Active')
+            ->where('can_initiate_transactions', true)
+            ->get()->map(fn($u) => [
+                'id'   => 'user_' . $u->id, // Prefix to avoid ID conflicts
+                'user_id' => $u->id,
+                'name' => $u->name . ' (Manager)',
+                'salary' => 0,
+                'type' => 'user',
+            ]);
+
+        // Merge employees and system users
+        $allUsers = $employees->concat($systemUsers);
 
 
         // $transactionType = ;
@@ -58,6 +75,8 @@ class TransactionController extends Controller
             'transactionType'       => $transactionType,
             'name'                  => $loggedInUser,
             'employees'             => $employees,
+            'systemUsers'           => $systemUsers,
+            'allUsers'              => $allUsers,
             'services'              => $services,
             'exp_transaction_id'    => $formattedExpenseId,
             'exp_transaction_raw'   => $nextNumeric,
@@ -70,17 +89,18 @@ class TransactionController extends Controller
             return response()->json(['message' => 'Invalid request'], 400);
         }
 
-        // join transaction with services
+        // join transaction with services (both old single service and new multiple services)
         $query = Transaction::with([
             'employee:employee_id,first_name,last_name',
             'recordedBy:id,name',
-            'service:id,name as service_name,price,category_id'
+            'service:id,name as service_name,price,category_id',
+            'services:id,name,price' // Add eager loading for multiple services
 
-        ])->orderBy('date', 'desc');
+        ])->orderBy('created_at', 'desc'); // Changed from 'date' to 'created_at'
 
         // 🔹 Ordering
         $columns = [
-            0 => 'date',
+            0 => 'created_at', // Changed from 'date'
             1 => 'service_name', //issue:use sevice name from service table
             2 => 'receipt_id',
             3 => 'employee_id',
@@ -90,12 +110,12 @@ class TransactionController extends Controller
         ];
 
         $orderColIndex = $request->input('order.0.column');
-        $orderDir      = $request->input('order.0.dir', 'asc');
+        $orderDir      = $request->input('order.0.dir', 'desc'); // Changed default to desc
 
         if (isset($columns[$orderColIndex])) {
             $query->orderBy($columns[$orderColIndex], $orderDir);
         } else {
-            $query->latest();
+            $query->orderBy('created_at', 'desc'); // Changed to created_at desc
         }
 
         // 🔹 Search filter
@@ -168,11 +188,31 @@ class TransactionController extends Controller
 
         $transactions = $query->skip($start)->take($length)->get();
 
-        // 🔹 Format dates
+        // 🔹 Format dates - Show full created_at timestamp instead of just date
         $transactionsFormatted = $transactions->map(function ($txn) {
-            $txn->date = $txn->date ? $txn->date->format('Y-m-d\TH:i:s') : null;
-            $txn->created_at = $txn->created_at->format('Y-m-d\TH:i:s');
-            return $txn;
+            // Convert to array including relationships
+            $data = [
+                'id' => $txn->id,
+                'date' => $txn->date ? $txn->date->format('Y-m-d\TH:i:s') : null,
+                'created_at' => $txn->created_at ? $txn->created_at->format('Y-m-d H:i') : null,
+                'employee_id' => $txn->employee_id,
+                'employee' => $txn->employee,
+                'recorded_by' => $txn->recorded_by,
+                'recordedBy' => $txn->recordedBy,
+                'transaction_id' => $txn->transaction_id,
+                'receipt_id' => $txn->receipt_id,
+                'customer_name' => $txn->customer_name,
+                'amount' => $txn->amount,
+                'transaction_type' => $txn->transaction_type,
+                'payment_method' => $txn->payment_method,
+                'service_description' => $txn->service_description,
+                'service' => $txn->service,
+                'services' => $txn->services, // Multiple services
+                'services_display' => $txn->services_display, // Comma-separated string
+                'notes' => $txn->notes,
+            ];
+            
+            return $data;
         });
 
         // Totals
@@ -194,42 +234,64 @@ class TransactionController extends Controller
     {
         $validated = $request->validate([
             'transaction_type'  => 'required|in:Income,Expense',
-            'employee_id'       => 'required_if:transaction_type,Income|nullable|exists:employees,employee_id',
-            'service_id'        => 'required_if:transaction_type,Income|nullable|exists:services,id',
+            'employee_id'       => 'nullable|string',
+            'service_ids'       => 'required|array|min:1',
+            'service_ids.*'     => 'required|exists:services,id',
+            'service_prices'    => 'required|array|min:1',
+            'service_prices.*'  => 'required|numeric|min:0',
             'receipt_id'        => 'nullable|string|max:100',
             'customer_name'     => 'nullable|string|max:150',
-            'amount'            => 'required|numeric|min:0',
             'payment_method'    => 'required|in:Cash,MobileMoney,Card,Bank,Other',
-            'service_offered'   => 'nullable|string|max:255',
-            'expense_type'      => 'nullable|string|max:255',
             'notes'             => 'nullable|string',
             'date'              => 'nullable|date',
         ]);
+
+        // Handle employee_id - could be employee ID or user_X format
+        $employeeId = null;
+        if (!empty($validated['employee_id'])) {
+            if (strpos($validated['employee_id'], 'user_') === 0) {
+                $employeeId = null;
+            } else {
+                $employeeId = $validated['employee_id'];
+            }
+        }
+
+        // Calculate total from service prices
+        $totalAmount = array_sum($validated['service_prices']);
 
         // Generate a unique transaction_id
         $transactionId = strtoupper(Str::random(10));
 
         $transaction = Transaction::create([
-            'employee_id'        => $validated['employee_id'] ?? null,
+            'employee_id'        => $employeeId,
             'recorded_by'        => Auth::id(),
             'transaction_id'     => $transactionId,
             'receipt_id'         => $validated['receipt_id'] ?? null,
             'customer_name'      => $validated['customer_name'] ?? null,
-            'amount'             => $validated['amount'],
+            'amount'             => $totalAmount,
             'transaction_type'   => $validated['transaction_type'],
             'payment_method'     => $validated['payment_method'],
-            'service_description' => $validated['transaction_type'] === 'Income'
-                ? ($validated['service_id'] ?? null)
-                : ($validated['expense_type'] ?? null),
+            'service_description' => null, // Will use pivot table now
             'notes'              => $validated['notes'] ?? null,
             'date'               => isset($validated['date']) ? date('Y-m-d', strtotime($validated['date'])) : now(),
         ]);
+
+        // Attach services to transaction with user-entered prices
+        foreach ($validated['service_ids'] as $index => $serviceId) {
+            $price = $validated['service_prices'][$index] ?? 0;
+            if ($serviceId && $price > 0) {
+                $transaction->services()->attach($serviceId, [
+                    'quantity' => 1,
+                    'price_at_time' => $price,
+                ]);
+            }
+        }
 
         // Create notification
         Notification::create([
             'type' => 'transaction',
             'title' => "New {$transaction->transaction_type} Created",
-            'message' => "A new {$transaction->transaction_type} transaction of {$transaction->amount} has been recorded.",
+            'message' => "A new {$transaction->transaction_type} transaction of {$transaction->amount} has been recorded with " . count($validated['service_ids']) . " service(s).",
             'data' => ['transaction_id' => $transaction->id, 'action' => 'create'],
             'priority' => 'medium',
             'category' => $transaction->transaction_type === 'Income' ? 'income' : 'expense',
@@ -272,6 +334,9 @@ class TransactionController extends Controller
     {
         // dd($id);
         $employees = Employee::where('work_status', 'Active')->get();
+        $systemUsers = User::where('activity', 'Active')
+            ->where('can_initiate_transactions', true)
+            ->get();
         $services = Service::where('status', 'Active')->orderBy('name')->get();
 
         // dd($services);
@@ -280,8 +345,9 @@ class TransactionController extends Controller
         return  response()->view(
             'pages.transactions.edit',
             [
-                'transaction'            => $transaction,
+                'transaction'     => $transaction,
                 'employees'       => $employees,
+                'systemUsers'     => $systemUsers,
                 'services'        => $services,
             ]
         );
@@ -291,26 +357,45 @@ class TransactionController extends Controller
     {
         $validated = $request->validate([
             'receipt_id'        => 'nullable|string|max:100',
-            'employee_id'       => 'required|exists:employees,employee_id',
+            'employee_id'       => 'nullable|string',
             'customer_name'     => 'nullable|string|max:150',
-            'amount'            => 'required|numeric|min:0',
             'transaction_type'  => 'required|in:Income,Expense',
             'payment_method'    => 'required|in:Cash,MobileMoney,Card,Bank,Other',
+            'service_ids'       => 'nullable|array|min:1',
+            'service_ids.*'     => 'exists:services,id',
+            'service_prices'    => 'nullable|array|min:1',
+            'service_prices.*'  => 'numeric|min:0',
             'service_offered'   => 'nullable|string|max:255',
             'expense_type'      => 'nullable|string|max:255',
             'notes'             => 'nullable|string',
             'date'              => 'nullable|date',
         ]);
-        // dd($validated);
 
-        $transaction = Transaction::findOrFail($id); // safer than find
+        // Handle employee_id - could be employee ID or user_X format
+        $employeeId = null;
+        if (!empty($validated['employee_id'])) {
+            if (strpos($validated['employee_id'], 'user_') === 0) {
+                $employeeId = null;
+            } else {
+                $employeeId = $validated['employee_id'];
+            }
+        }
+
+        $transaction = Transaction::findOrFail($id);
         $oldAmount = $transaction->amount;
+        
+        // Calculate total from service prices if provided
+        $totalAmount = $oldAmount;
+        if (isset($validated['service_prices']) && is_array($validated['service_prices'])) {
+            $totalAmount = array_sum($validated['service_prices']);
+        }
+        
         $transaction->update([
-            'employee_id'        =>  $validated['employee_id'],
+            'employee_id'        =>  $employeeId,
             'recorded_by'        => Auth::id(),
             'receipt_id'         => $validated['receipt_id'] ?? null,
             'customer_name'      => $validated['customer_name'] ?? null,
-            'amount'             => $validated['amount'],
+            'amount'             => $totalAmount,
             'transaction_type'   => $validated['transaction_type'],
             'payment_method'     => $validated['payment_method'],
             'service_description' => $validated['transaction_type'] === 'Income'
@@ -319,6 +404,23 @@ class TransactionController extends Controller
             'notes'              => $validated['notes'] ?? null,
             'date'               => DATE('Y-m-d', strtotime($validated['date'])) ?? now(),
         ]);
+
+        // Update services if service_ids provided (multi-service feature)
+        if (isset($validated['service_ids']) && is_array($validated['service_ids'])) {
+            // Sync services with user-entered prices
+            $syncData = [];
+            foreach ($validated['service_ids'] as $index => $serviceId) {
+                $price = $validated['service_prices'][$index] ?? 0;
+                if ($serviceId && $price > 0) {
+                    $syncData[$serviceId] = [
+                        'quantity' => 1,
+                        'price_at_time' => $price,
+                        'created_at' => now(),
+                    ];
+                }
+            }
+            $transaction->services()->sync($syncData);
+        }
 
         // Create notification
         Notification::create([
@@ -330,7 +432,6 @@ class TransactionController extends Controller
             'category' => $transaction->transaction_type === 'Income' ? 'income' : 'expense',
             'is_read' => false
         ]);
-
 
         // Redirect based on transaction type
         if ($validated['transaction_type'] === 'Income') {

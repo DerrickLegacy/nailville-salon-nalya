@@ -138,6 +138,20 @@
                         </select>
                     </div>
 
+                    <!-- Can Initiate Transactions -->
+                    <div>
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="checkbox" name="can_initiate_transactions" value="1"
+                                class="w-4 h-4 text-violet-600 border-gray-300 rounded focus:ring-violet-500">
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Can Initiate Transactions
+                                <span class="block text-xs text-gray-500 dark:text-gray-400 font-normal">
+                                    Allow this user to appear in transaction "Initiated By" dropdown
+                                </span>
+                            </span>
+                        </label>
+                    </div>
+
                     <!-- Form Actions -->
                     <div class="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row justify-end space-y-3 sm:space-y-0 sm:space-x-3">
                         <a href="{{ route('admin.users.create') }}"

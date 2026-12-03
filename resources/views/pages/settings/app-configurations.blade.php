@@ -29,9 +29,6 @@
                     settings.
                 </p>
             </div>
-            <div>
-
-            </div>
         </div>
 
         <div class="flex justify-end mb-4">
