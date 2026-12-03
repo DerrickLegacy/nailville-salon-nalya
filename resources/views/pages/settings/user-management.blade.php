@@ -134,28 +134,36 @@
                     if (response.filters) {
                         // Populate status filter
                         const statusSelect = $('#filterStatus');
-                        response.filters.statuses.forEach(function(status) {
-                            statusSelect.append(`<option value="${status}">${status}</option>`);
-                        });
+                        if (Array.isArray(response.filters.statuses)) {
+                            response.filters.statuses.forEach(function(status) {
+                                statusSelect.append(`<option value="${status}">${status}</option>`);
+                            });
+                        }
 
                         // Populate department filter
                         const deptSelect = $('#filterDepartment');
-                        response.filters.departments.forEach(function(dept) {
-                            deptSelect.append(`<option value="${dept}">${dept}</option>`);
-                        });
+                        if (Array.isArray(response.filters.departments)) {
+                            response.filters.departments.forEach(function(dept) {
+                                deptSelect.append(`<option value="${dept}">${dept}</option>`);
+                            });
+                        }
 
                         // Populate job title filter
                         const jobTitleSelect = $('#filterJobTitle');
                         jobTitleSelect.append('<option value="">All Job Titles</option>');
-                        response.filters.jobTitles.forEach(function(title) {
-                            jobTitleSelect.append(`<option value="${title}">${title}</option>`);
-                        });
+                        if (Array.isArray(response.filters.jobTitles)) {
+                            response.filters.jobTitles.forEach(function(title) {
+                                jobTitleSelect.append(`<option value="${title}">${title}</option>`);
+                            });
+                        }
                     }
                     // Initialize DataTable after loading filters
                     initializeTable();
                 },
                 error: function(xhr, status, error) {
                     console.error('Error loading filters:', status, error);
+                    // Initialize table even if filters fail to load
+                    initializeTable();
                 }
             });
         }

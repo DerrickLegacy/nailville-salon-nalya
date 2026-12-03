@@ -63,9 +63,10 @@ class SettingController extends Controller
         $totalActiveSalary = $totalActiveSalaryQuery->sum('salary');
 
         // Get unique values for filters
-        $statuses = Employee::distinct()->pluck('work_status')->filter();
-        $departments = Employee::distinct()->pluck('department')->filter();
-        $jobTitles = Employee::distinct()->pluck('job_title')->filter();
+        // Use values() to ensure arrays are returned instead of objects in JSON
+        $statuses = Employee::distinct()->pluck('work_status')->filter()->values();
+        $departments = Employee::distinct()->pluck('department')->filter()->values();
+        $jobTitles = Employee::distinct()->pluck('job_title')->filter()->values();
 
         return response()->json([
             'status' => 'success',
