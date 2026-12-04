@@ -162,13 +162,48 @@ class ReportController extends Controller
             $groupedByService = $transactions
                 ->groupBy('service_description')
                 ->map(function ($items, $serviceId) {
+                    // Handle NULL or empty service_description
+                    if (empty($serviceId)) {
+                        return [
+                            'service_id'   => null,
+                            'service_name' => 'No Service Recorded',
+                            'service_code' => null,
+                            'section_name' => 'Unclassified',
+                            'category_name' => 'N/A',
+                            'total_amount' => $items->sum('amount'),
+                            'items' => $items,
+                        ];
+                    }
+                    
                     $service = \App\Models\Service::with(['section', 'category'])->find($serviceId);
+                    
+                    // Handle deleted or non-existent services
+                    if (!$service) {
+                        if (is_numeric($serviceId)) {
+                            $serviceName = 'Deleted Service (ID: ' . $serviceId . ')';
+                            $sectionName = 'Deleted Services';
+                        } else {
+                            $serviceName = $serviceId;
+                            $sectionName = 'Legacy Data';
+                        }
+                        
+                        return [
+                            'service_id'   => $serviceId,
+                            'service_name' => $serviceName,
+                            'service_code' => null,
+                            'section_name' => $sectionName,
+                            'category_name' => 'Unknown',
+                            'total_amount' => $items->sum('amount'),
+                            'items' => $items,
+                        ];
+                    }
+                    
                     return [
-                        'service_id'   => $service->id ?? $serviceId,
-                        'service_name' => $service->name ?? 'Unknown',
+                        'service_id'   => $service->id,
+                        'service_name' => $service->name,
                         'service_code' => $service->service_code ?? null,
-                        'section_name' => $service->section->name ?? 'Unknown Section',
-                        'category_name' => $service->category->name ?? 'Unknown Category',
+                        'section_name' => $service->section->name ?? 'No Section',
+                        'category_name' => $service->category->name ?? 'No Category',
                         'total_amount' => $items->sum('amount'),
                         'items' => $items,
                     ];
@@ -186,13 +221,54 @@ class ReportController extends Controller
             $groupedByService = $transactions
                 ->groupBy('service_description')
                 ->map(function ($items, $serviceId) {
+                    // Handle NULL or empty service_description
+                    if (empty($serviceId)) {
+                        return [
+                            'service_id'   => null,
+                            'service_name' => 'No Service Recorded',
+                            'service_code' => null,
+                            'section_name' => 'Unclassified',
+                            'category_name' => 'N/A',
+                            'total_amount' => $items->sum('amount'),
+                            'item' => $items,
+                        ];
+                    }
+                    
+                    // Try to find service by ID
                     $service = \App\Models\Service::with(['section', 'category'])->find($serviceId);
+                    
+                    // If service not found and serviceId looks numeric, it's deleted/old service
+                    if (!$service && is_numeric($serviceId)) {
+                        return [
+                            'service_id'   => $serviceId,
+                            'service_name' => 'Deleted Service (ID: ' . $serviceId . ')',
+                            'service_code' => null,
+                            'section_name' => 'Deleted Services',
+                            'category_name' => 'Unknown',
+                            'total_amount' => $items->sum('amount'),
+                            'item' => $items,
+                        ];
+                    }
+                    
+                    // If service not found and it's text, it's legacy data
+                    if (!$service) {
+                        return [
+                            'service_id'   => null,
+                            'service_name' => $serviceId ?: 'Unknown Service',
+                            'service_code' => null,
+                            'section_name' => 'Legacy Data',
+                            'category_name' => 'Legacy',
+                            'total_amount' => $items->sum('amount'),
+                            'item' => $items,
+                        ];
+                    }
+                    
                     return [
-                        'service_id'   => $service->id ?? $serviceId,
-                        'service_name' => $service->name ?? 'Unknown......',
+                        'service_id'   => $service->id,
+                        'service_name' => $service->name,
                         'service_code' => $service->service_code ?? null,
-                        'section_name' => $service->section->name ?? null,
-                        'category_name' => $service->category->name ?? null,
+                        'section_name' => $service->section->name ?? 'No Section',
+                        'category_name' => $service->category->name ?? 'No Category',
                         'total_amount' => $items->sum('amount'),
                         'item' => $items,
                     ];

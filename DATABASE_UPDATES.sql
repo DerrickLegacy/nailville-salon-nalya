@@ -112,3 +112,167 @@ SELECT 'transaction_services' as table_name, COUNT(*) as record_count FROM `tran
 -- ============================================================
 -- END OF DATABASE UPDATES
 -- ============================================================
+
+-- ============================================================
+-- 4. INVESTIGATION: NULL service_description TRANSACTIONS
+-- ============================================================
+-- Date: December 4, 2026
+-- Issue: Transactions showing as "Unknown Section" in reports
+-- Root Cause: Old transactions have service_description = NULL
+-- ============================================================
+
+-- Count NULL service transactions by type
+SELECT 
+    'NULL Service Transactions' as issue,
+    transaction_type,
+    COUNT(*) as transaction_count,
+    SUM(amount) as total_amount
+FROM transactions
+WHERE service_description IS NULL
+GROUP BY transaction_type
+ORDER BY transaction_type;
+
+-- View recent NULL service transactions (Income)
+SELECT 
+    id,
+    receipt_id,
+    date,
+    transaction_type,
+    amount,
+    customer_name,
+    service_description,
+    notes,
+    created_at
+FROM transactions
+WHERE service_description IS NULL
+AND transaction_type = 'Income'
+ORDER BY created_at DESC
+LIMIT 20;
+
+-- Summary of all transaction issues
+SELECT 
+    CASE 
+        WHEN t.service_description IS NULL THEN 'NULL (no service recorded)'
+        WHEN s.id IS NULL AND t.service_description REGEXP '^[0-9]+$' THEN 'Deleted Service'
+        WHEN s.id IS NULL THEN 'Legacy Text'
+        WHEN s.section_id IS NULL THEN 'No section assigned'
+        WHEN sec.id IS NULL THEN 'Invalid section_id'
+        ELSE 'Valid'
+    END as issue_type,
+    COUNT(*) as transaction_count,
+    SUM(t.amount) as total_amount
+FROM transactions t
+LEFT JOIN services s ON t.service_description = s.id
+LEFT JOIN sections sec ON s.section_id = sec.id
+WHERE t.transaction_type = 'Income'
+GROUP BY issue_type
+ORDER BY total_amount DESC;
+
+-- ============================================================
+-- SOLUTION IMPLEMENTED (Code Fix - No SQL Changes Needed)
+-- ============================================================
+-- File: app/Http/Controllers/ReportController.php
+-- 
+-- The ReportController has been updated to handle NULL service_description:
+-- - NULL transactions now appear under "Unclassified" section
+-- - Service name shows as "No Service Recorded"
+-- - No database changes required
+-- 
+-- See UNKNOWN_SECTION_ISSUE_RESOLVED.md for complete details
+-- See INVESTIGATE_UNKNOWN_SECTION.sql for more diagnostic queries
+-- ============================================================
+
+-- ============================================================
+-- OPTIONAL FIX: Assign NULL transactions to default service
+-- ============================================================
+-- Only run this if you want to assign these to a specific service
+
+-- Step 1: Create a default "Unknown Service" (OPTIONAL)
+-- INSERT INTO services (service_code, name, section_id, trans_type, price, status)
+-- VALUES ('UNKNOWN', 'Unknown/Not Recorded', 4, 'income', 0.00, 'Active');
+
+-- Step 2: Get the new service ID
+-- SELECT id FROM services WHERE service_code = 'UNKNOWN';
+
+-- Step 3: Update NULL transactions (replace 999 with actual service ID)
+-- UPDATE transactions 
+-- SET service_description = 999
+-- WHERE service_description IS NULL 
+-- AND transaction_type = 'Income';
+
+-- ============================================================
+-- NOTES
+-- ============================================================
+-- 1. NULL service_description transactions are legacy data
+-- 2. These likely came from early system usage or data imports
+-- 3. Code fix is preferred over database updates to preserve data integrity
+-- 4. Transactions continue to work normally, just grouped differently in reports
+-- ============================================================
+
+-- ============================================================
+-- 5. FIX NULL service_description TRANSACTIONS
+-- ============================================================
+-- Date: December 4, 2026
+-- Issue: Transactions created with "Other" service have NULL service_description
+-- Solution: Update to use Service ID 12 ("Other")
+-- ============================================================
+
+-- Preview what will be updated
+SELECT 
+    'Transactions to be updated' as label,
+    transaction_type,
+    COUNT(*) as count,
+    SUM(amount) as total_amount
+FROM transactions
+WHERE service_description IS NULL
+GROUP BY transaction_type;
+
+-- FIX: Update NULL service_description to Service ID 12
+UPDATE transactions
+SET service_description = '12'
+WHERE service_description IS NULL
+AND transaction_type = 'Income';
+
+UPDATE transactions
+SET service_description = '12'
+WHERE service_description IS NULL
+AND transaction_type = 'Expense';
+
+-- Verification: Check no NULL remain
+SELECT 
+    'Remaining NULL after fix' as label,
+    COUNT(*) as count
+FROM transactions
+WHERE service_description IS NULL;
+-- Should return 0
+
+-- Verification: Check "Others" section total
+SELECT 
+    'Others Section Total' as label,
+    COUNT(*) as transaction_count,
+    SUM(amount) as total_amount
+FROM transactions t
+INNER JOIN services s ON t.service_description = s.id
+INNER JOIN sections sec ON s.section_id = sec.id
+WHERE sec.name = 'Others'
+AND transaction_type = 'Income'
+AND YEAR(date) = 2026;
+
+-- ============================================================
+-- CODE CHANGES MADE (for reference)
+-- ============================================================
+-- File: app/Http/Controllers/TransactionController.php
+-- 
+-- store() method now sets:
+--   'service_description' => $firstServiceId
+--   (instead of NULL)
+--
+-- update() method now sets:
+--   'service_description' => first service from service_ids array
+--   (with fallback to old logic)
+--
+-- This ensures:
+-- - Dashboard shows "Other" instead of "-"
+-- - Reports group under "Others" section instead of "Unclassified"
+-- - No future NULL service_description transactions
+-- ============================================================

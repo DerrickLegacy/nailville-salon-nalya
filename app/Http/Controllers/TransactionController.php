@@ -262,6 +262,9 @@ class TransactionController extends Controller
         // Generate a unique transaction_id
         $transactionId = strtoupper(Str::random(10));
 
+        // Store first service ID for legacy service_description field
+        $firstServiceId = !empty($validated['service_ids'][0]) ? $validated['service_ids'][0] : null;
+
         $transaction = Transaction::create([
             'employee_id'        => $employeeId,
             'recorded_by'        => Auth::id(),
@@ -271,7 +274,7 @@ class TransactionController extends Controller
             'amount'             => $totalAmount,
             'transaction_type'   => $validated['transaction_type'],
             'payment_method'     => $validated['payment_method'],
-            'service_description' => null, // Will use pivot table now
+            'service_description' => $firstServiceId, // Store first service ID for backward compatibility
             'notes'              => $validated['notes'] ?? null,
             'date'               => isset($validated['date']) ? date('Y-m-d', strtotime($validated['date'])) : now(),
         ]);
@@ -390,6 +393,17 @@ class TransactionController extends Controller
             $totalAmount = array_sum($validated['service_prices']);
         }
         
+        // Determine service_description: use first service_id if available, otherwise keep old logic
+        $serviceDescription = null;
+        if (isset($validated['service_ids']) && !empty($validated['service_ids'][0])) {
+            $serviceDescription = $validated['service_ids'][0];
+        } else {
+            // Fallback to old single-service logic
+            $serviceDescription = $validated['transaction_type'] === 'Income'
+                ? ($validated['service_offered'] ?? null)
+                : ($validated['expense_type'] ?? null);
+        }
+        
         $transaction->update([
             'employee_id'        =>  $employeeId,
             'recorded_by'        => Auth::id(),
@@ -398,9 +412,7 @@ class TransactionController extends Controller
             'amount'             => $totalAmount,
             'transaction_type'   => $validated['transaction_type'],
             'payment_method'     => $validated['payment_method'],
-            'service_description' => $validated['transaction_type'] === 'Income'
-                ? ($validated['service_offered'] ?? null)
-                : ($validated['expense_type'] ?? null),
+            'service_description' => $serviceDescription,
             'notes'              => $validated['notes'] ?? null,
             'date'               => DATE('Y-m-d', strtotime($validated['date'])) ?? now(),
         ]);
