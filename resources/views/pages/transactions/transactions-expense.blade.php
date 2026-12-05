@@ -298,24 +298,7 @@
             <div class="p-3 sm:p-4 lg:p-6 border-b border-gray-200 dark:border-gray-700">
                 <div
                     class="flex flex-col space-y-3 sm:space-y-4 lg:flex-row lg:space-y-0 lg:items-center lg:justify-between">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                        <!-- Search -->
-                        <div class="flex-1 lg:max-w-md">
-                            <label for="simple-search" class="sr-only">Search</label>
-                            <div class="relative">
-                                <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-500 dark:text-gray-400"
-                                        fill="currentColor" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd"
-                                            d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                                            clip-rule="evenodd" />
-                                    </svg>
-                                </div>
-                                <input type="text" id="simple-search" name="simple-search"
-                                    class="w-full pl-8 sm:pl-10 pr-3 py-2 sm:py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white"
-                                    placeholder="Search transactions...">
-                            </div>
-                        </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                         <!-- Expense Type Filter -->
                         <div class="flex-1 lg:max-w-md">
                             <label for="expense-type-filter" class="sr-only">Expense Type</label>
@@ -534,7 +517,6 @@
             var perPage = 10;
             var currentPage = 1;
             let searchTimeout;
-            let searchInput = '';
             let cashTypeFilter = '';
             let expenseTypeFilter = '';
             let recordCountTotal = '';
@@ -637,7 +619,7 @@
                     serverSide: true,
                     processing: true,
                     pageLength: perPage,
-                    searching: false,
+                    searching: true, // Enable DataTables native search
                     lengthChange: true,
                     lengthMenu: [5, 10, 25, 50, 100, 500, 1000, 5000, 10000],
                     order: [
@@ -646,14 +628,14 @@
 
                     ajax: {
                         url: "{{ route('transactions.getRecords') }}",
-                        data: {
-                            transaction_type: $('#transaction_type').val(),
-                            perPage: perPage,
-                            searchTerm: searchInput,
-                            cashTypeFilter: cashTypeFilter,
-                            expenseTypeFilter: expenseTypeFilter,
-                            fromDate: fromDate,
-                            toDate: toDate
+                        data: function(d) {
+                            // Add custom filters to DataTables request
+                            d.transaction_type = $('#transaction_type').val();
+                            d.cashTypeFilter = cashTypeFilter;
+                            d.expenseTypeFilter = expenseTypeFilter;
+                            d.fromDate = fromDate;
+                            d.toDate = toDate;
+                            // DataTables will automatically send 'search[value]' parameter
                         },
                         dataSrc: function(response) {
                             // Update summary info
@@ -899,15 +881,6 @@
                 $('.page-size-option').not(this).prop('checked', false);
                 perPage = $(this).val() === "All" ? recordCountTotal : parseInt($(this).val());
                 loadTransactions();
-            });
-
-            // Search input
-            $(document).on('input', '#simple-search', function() {
-                clearTimeout(searchTimeout);
-                searchInput = $(this).val();
-                searchTimeout = setTimeout(() => {
-                    loadTransactions(1); // restart at first page
-                }, 300);
             });
 
             // Expense type filter

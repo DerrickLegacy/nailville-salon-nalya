@@ -118,37 +118,33 @@ class TransactionController extends Controller
             $query->orderBy('created_at', 'desc'); // Changed to created_at desc
         }
 
-        // 🔹 Search filter
-        if ($request->filled('searchTerm')) {
-            $searchTerm = $request->input('searchTerm');
-            $query->where(function ($q) use ($searchTerm) {
-                $q->orWhere('transaction_type', 'like', "%{$searchTerm}%")
-                    ->orWhere('payment_method', 'like', "%{$searchTerm}%")
-                    ->orWhere('service_description', 'like', "%{$searchTerm}%")
-                    ->orWhere('receipt_id', 'like', "%{$searchTerm}%")
-                    ->orWhereRaw("CAST(amount AS CHAR) LIKE ?", ["%{$searchTerm}%"]);
-
-                try {
-                    $date = \Carbon\Carbon::parse($searchTerm);
-                    $q->orWhereDate('date', $date->toDateString());
-                } catch (\Exception $e) {
-                    // ignore invalid date
-                }
-
-                $q->orWhereHas('employee', function ($empQuery) use ($searchTerm) {
-                    $empQuery->where('first_name', 'like', "%{$searchTerm}%")
-                        ->orWhere('last_name', 'like', "%{$searchTerm}%");
-                });
-
-                $q->orWhereHas('recordedBy', function ($userQuery) use ($searchTerm) {
-                    $userQuery->where('name', 'like', "%{$searchTerm}%");
-                });
-
-                // Search in related service table
-                $q->orWhereHas('service', function ($serviceQuery) use ($searchTerm) {
-                    $serviceQuery->where('name', 'like', "%{$searchTerm}%")
-                        ->orWhere('service_code', 'like', "%{$searchTerm}%");
-                });
+        // 🔹 Search filter - Use DataTables native search
+        if ($request->filled('search') && !empty($request->input('search.value'))) {
+            $searchValue = $request->input('search.value');
+            $query->where(function ($q) use ($searchValue) {
+                $q->where('id', '=', $searchValue)
+                    ->orWhere('transaction_id', 'like', "%{$searchValue}%")
+                    ->orWhere('receipt_id', 'like', "%{$searchValue}%")
+                    ->orWhere('transaction_type', 'like', "%{$searchValue}%")
+                    ->orWhere('payment_method', 'like', "%{$searchValue}%")
+                    ->orWhere('customer_name', 'like', "%{$searchValue}%")
+                    ->orWhere('notes', 'like', "%{$searchValue}%")
+                    ->orWhereRaw("CAST(amount AS CHAR) LIKE ?", ["%{$searchValue}%"])
+                    ->orWhereHas('employee', function ($empQuery) use ($searchValue) {
+                        $empQuery->where('first_name', 'like', "%{$searchValue}%")
+                            ->orWhere('last_name', 'like', "%{$searchValue}%");
+                    })
+                    ->orWhereHas('recordedBy', function ($userQuery) use ($searchValue) {
+                        $userQuery->where('name', 'like', "%{$searchValue}%");
+                    })
+                    ->orWhereHas('service', function ($serviceQuery) use ($searchValue) {
+                        $serviceQuery->where('name', 'like', "%{$searchValue}%")
+                            ->orWhere('service_code', 'like', "%{$searchValue}%");
+                    })
+                    ->orWhereHas('services', function ($serviceQuery) use ($searchValue) {
+                        $serviceQuery->where('name', 'like', "%{$searchValue}%")
+                            ->orWhere('service_code', 'like', "%{$searchValue}%");
+                    });
             });
         }
 
@@ -162,13 +158,13 @@ class TransactionController extends Controller
         }
 
         if ($request->filled('fromDate') || $request->filled('toDate')) {
-            $from = $request->filled('fromDate') ? \Carbon\Carbon::parse($request->fromDate)->format('Y-m-d') : null;
-            $to   = $request->filled('toDate') ? \Carbon\Carbon::parse($request->toDate)->format('Y-m-d') : null;
+            $from = $request->filled('fromDate') ? \Carbon\Carbon::parse($request->fromDate)->startOfDay() : null;
+            $to   = $request->filled('toDate') ? \Carbon\Carbon::parse($request->toDate)->endOfDay() : null;
 
-            if (!$from && $to) $from = $to;
-            if (!$to && $from) $to = $from;
+            if (!$from && $to) $from = $to->copy()->startOfDay();
+            if (!$to && $from) $to = $from->copy()->endOfDay();
 
-            $query->whereBetween('date', [$from, $to]);
+            $query->whereBetween('created_at', [$from, $to]);
         }
 
         if ($request->filled('transaction_type')) {
