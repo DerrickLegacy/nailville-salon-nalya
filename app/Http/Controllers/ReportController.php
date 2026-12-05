@@ -122,9 +122,9 @@ class ReportController extends Controller
                 break;
         }
 
-        $baseQuery->whereBetween('date', [$start->toDateString(), $end->toDateString()]);
+        $baseQuery->whereBetween('created_at', [$start, $end]);
         $transactions = (clone $baseQuery)
-            ->orderBy('date', 'desc')
+            ->orderBy('created_at', 'desc')
             ->get();
 
         $dailyGoal = (float) ApplicationConfigurationSetting::get('daily_expected_income', 800000);
@@ -137,11 +137,11 @@ class ReportController extends Controller
 
         if (in_array($range, ['This Year', 'All Time'])) {
             $groupedByPeriod = $transactions
-                ->groupBy(fn($t) => Carbon::parse($t->date)->format('Y-M'))
+                ->groupBy(fn($t) => Carbon::parse($t->created_at)->format('Y-M'))
                 ->map(fn($g) => $g->sum('amount'));
         } else {
             $groupedByPeriod = $transactions
-                ->groupBy(fn($t) => Carbon::parse($t->date)->format('Y-m-d'))
+                ->groupBy(fn($t) => Carbon::parse($t->created_at)->format('Y-m-d'))
                 ->map(fn($g) => $g->sum('amount'));
         }
 
@@ -282,7 +282,7 @@ class ReportController extends Controller
             $employee = Employee::find($employeeId);
 
             $rankings = Transaction::select('employee_id', DB::raw('SUM(amount) total'))
-                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                ->whereBetween('created_at', [$start, $end])
                 ->where('transaction_type', $reportType)
                 ->groupBy('employee_id')
                 ->orderByDesc('total')
@@ -397,7 +397,7 @@ class ReportController extends Controller
         }
 
         // Apply Filters (IMPORTANT: BEFORE JOIN)
-        $baseQuery->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()]);
+        $baseQuery->whereBetween('created_at', [$startDate, $endDate]);
 
         if ($employee_id) {
             $baseQuery->where('transactions.employee_id', $employee_id);
@@ -420,7 +420,7 @@ class ReportController extends Controller
             ->get();
 
         $rankings = Transaction::select('employee_id', DB::raw('SUM(amount) AS total'))
-            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->whereBetween('created_at', [$startDate, $endDate])
             ->where('transaction_type', $report_type)
             ->groupBy('employee_id')
             ->orderByDesc('total')
@@ -580,7 +580,7 @@ class ReportController extends Controller
                 DB::raw("SUM(CASE WHEN transaction_type = 'Income' THEN amount ELSE 0 END) as total_income"),
                 DB::raw("SUM(CASE WHEN transaction_type = 'Expense' THEN amount ELSE 0 END) as total_expense")
             )
-            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->whereBetween('created_at', [$startDate, $endDate])
             ->groupBy(DB::raw($groupExpr))
             ->orderBy(DB::raw($orderExpr), 'asc')
             ->get();

@@ -162,13 +162,13 @@ class TransactionController extends Controller
         }
 
         if ($request->filled('fromDate') || $request->filled('toDate')) {
-            $from = $request->filled('fromDate') ? \Carbon\Carbon::parse($request->fromDate)->format('Y-m-d') : null;
-            $to   = $request->filled('toDate') ? \Carbon\Carbon::parse($request->toDate)->format('Y-m-d') : null;
+            $from = $request->filled('fromDate') ? \Carbon\Carbon::parse($request->fromDate)->startOfDay() : null;
+            $to   = $request->filled('toDate') ? \Carbon\Carbon::parse($request->toDate)->endOfDay() : null;
 
-            if (!$from && $to) $from = $to;
-            if (!$to && $from) $to = $from;
+            if (!$from && $to) $from = $to->copy()->startOfDay();
+            if (!$to && $from) $to = $from->copy()->endOfDay();
 
-            $query->whereBetween('date', [$from, $to]);
+            $query->whereBetween('created_at', [$from, $to]);
         }
 
         if ($request->filled('transaction_type')) {
