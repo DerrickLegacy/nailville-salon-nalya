@@ -685,8 +685,15 @@
                             data: null,
                             defaultContent: "Walkin Client",
                             render: function(data) {
-                                return data.employee.first_name + " " + data.employee.last_name ||
-                                    defaultText;
+                                // Priority: Check for manager (initiatedByUser) first, then employee, then recordedBy
+                                if (data.initiatedByUser && data.initiatedByUser.name) {
+                                    return data.initiatedByUser.name + " (Manager)";
+                                } else if (data.employee && data.employee.first_name && data.employee.last_name) {
+                                    return data.employee.first_name + " " + data.employee.last_name;
+                                } else if (data.recordedBy && data.recordedBy.name) {
+                                    return data.recordedBy.name;
+                                }
+                                return defaultText;
                             }
                         },
                         {

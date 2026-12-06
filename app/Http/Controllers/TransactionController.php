@@ -93,6 +93,7 @@ class TransactionController extends Controller
         $query = Transaction::with([
             'employee:employee_id,first_name,last_name',
             'recordedBy:id,name',
+            'initiatedByUser:id,name', // Add eager loading for manager who initiated
             'service:id,name as service_name,price,category_id',
             'services:id,name,price' // Add eager loading for multiple services
 
@@ -193,6 +194,8 @@ class TransactionController extends Controller
                 'created_at' => $txn->created_at ? $txn->created_at->format('Y-m-d H:i') : null,
                 'employee_id' => $txn->employee_id,
                 'employee' => $txn->employee,
+                'initiated_by_user_id' => $txn->initiated_by_user_id,
+                'initiatedByUser' => $txn->initiatedByUser,
                 'recorded_by' => $txn->recorded_by,
                 'recordedBy' => $txn->recordedBy,
                 'transaction_id' => $txn->transaction_id,
@@ -244,11 +247,17 @@ class TransactionController extends Controller
 
         // Handle employee_id - could be employee ID or user_X format
         $employeeId = null;
+        $initiatedByUserId = null;
+        
         if (!empty($validated['employee_id'])) {
             if (strpos($validated['employee_id'], 'user_') === 0) {
+                // Extract user ID from "user_123" format
+                $initiatedByUserId = (int) str_replace('user_', '', $validated['employee_id']);
                 $employeeId = null;
             } else {
+                // It's an employee ID
                 $employeeId = $validated['employee_id'];
+                $initiatedByUserId = null;
             }
         }
 
@@ -263,6 +272,7 @@ class TransactionController extends Controller
 
         $transaction = Transaction::create([
             'employee_id'        => $employeeId,
+            'initiated_by_user_id' => $initiatedByUserId,
             'recorded_by'        => Auth::id(),
             'transaction_id'     => $transactionId,
             'receipt_id'         => $validated['receipt_id'] ?? null,
@@ -372,11 +382,17 @@ class TransactionController extends Controller
 
         // Handle employee_id - could be employee ID or user_X format
         $employeeId = null;
+        $initiatedByUserId = null;
+        
         if (!empty($validated['employee_id'])) {
             if (strpos($validated['employee_id'], 'user_') === 0) {
+                // Extract user ID from "user_123" format
+                $initiatedByUserId = (int) str_replace('user_', '', $validated['employee_id']);
                 $employeeId = null;
             } else {
+                // It's an employee ID
                 $employeeId = $validated['employee_id'];
+                $initiatedByUserId = null;
             }
         }
 
@@ -401,7 +417,8 @@ class TransactionController extends Controller
         }
         
         $transaction->update([
-            'employee_id'        =>  $employeeId,
+            'employee_id'        => $employeeId,
+            'initiated_by_user_id' => $initiatedByUserId,
             'recorded_by'        => Auth::id(),
             'receipt_id'         => $validated['receipt_id'] ?? null,
             'customer_name'      => $validated['customer_name'] ?? null,

@@ -192,7 +192,7 @@
                                 </div>
                             </div>
 
-                            <!-- Payment Method and Amount Grid -->
+                            <!-- Payment Method Grid -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -208,12 +208,7 @@
                                         <option value="Other">Other</option>
                                     </select>
                                 </div>
-                                <div></div>
-                            </div>
-
-                            <!-- Payment Method, Date, Employee Grid -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                                <div class="sm:col-span-2 lg:col-span-1">
+                                <div class="sm:col-span-1">
                                     <label
                                         class="flex items-center gap-1 text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                         Initiated By (On Behalf of) <span class="text-red-500">*</span>
@@ -234,18 +229,6 @@
                                             @endforeach
                                         </optgroup>
                                     </select>
-                                </div>
-
-
-                                <!-- Amount -->
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                        Amount
-                                    </label>
-                                    <input type="text" id="amount_display"
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 text-sm sm:text-base"
-                                        required>
-                                    <input type="hidden" id="amount" name="amount">
                                 </div>
                             </div>
 
@@ -384,6 +367,7 @@
                     <span class="text-sm text-gray-600 dark:text-gray-400">Loading...</span>
                 </div>
             </div>
+            
             <!-- Table Container -->
             <div class="relative mt-3 mx-2">
                 <div class="overflow-x-auto">
@@ -734,10 +718,15 @@
                             data: null,
                             defaultContent: "-",
                             render: function(data) {
-                                return data.employee && data.employee.first_name && data.employee
-                                    .last_name ?
-                                    data.employee.first_name + " " + data.employee.last_name :
-                                    defaultText;
+                                // Priority: Check for manager (initiatedByUser) first, then employee, then recordedBy
+                                if (data.initiatedByUser && data.initiatedByUser.name) {
+                                    return data.initiatedByUser.name + " (Manager)";
+                                } else if (data.employee && data.employee.first_name && data.employee.last_name) {
+                                    return data.employee.first_name + " " + data.employee.last_name;
+                                } else if (data.recordedBy && data.recordedBy.name) {
+                                    return data.recordedBy.name;
+                                }
+                                return defaultText;
                             }
                         },
                         {
