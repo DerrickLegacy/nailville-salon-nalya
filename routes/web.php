@@ -184,6 +184,8 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
         Route::get('/{id}', [App\Http\Controllers\ServiceController::class, 'show'])->name('show');
         Route::put('/{id}', [App\Http\Controllers\ServiceController::class, 'update'])->name('update');
         Route::delete('/{id}', [App\Http\Controllers\ServiceController::class, 'destroy'])->name('destroy');
+        Route::patch('/{id}/toggle-status', [App\Http\Controllers\ServiceController::class, 'toggleStatus'])->name('toggle-status');
+
 
         // Bulk operations
         Route::post('/bulk/status', [App\Http\Controllers\ServiceController::class, 'bulkUpdateStatus'])->name('bulk.status');

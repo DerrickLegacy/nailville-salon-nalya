@@ -574,6 +574,37 @@ class ServiceController extends Controller
     }
 
     /**
+     * Toggle service status (Active/Inactive)
+     */
+    public function toggleStatus($id)
+    {
+        try {
+            $service = Service::findOrFail($id);
+            
+            // Toggle status
+            $newStatus = $service->status === 'Active' ? 'Inactive' : 'Active';
+            $service->update(['status' => $newStatus]);
+            
+            $action = $newStatus === 'Active' ? 'activated' : 'deactivated';
+
+            return response()->json([
+                'success' => true,
+                'message' => "Service {$action} successfully",
+                'data' => [
+                    'id' => $service->id,
+                    'status' => $newStatus
+                ]
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Service status toggle failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update service status'
+            ], 500);
+        }
+    }
+
+    /**
      * Bulk update services status
      */
     public function bulkUpdateStatus(Request $request)
