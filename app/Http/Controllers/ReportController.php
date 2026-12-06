@@ -107,24 +107,24 @@ class ReportController extends Controller
                     $rangeLabel = $start->format('M j, Y') . ' - ' . $end->format('M j, Y');
                     $expectedTarget = ($monthlyTarget / 30) * $totalDays;
                 } else {
-                    $start = Carbon::today();
-                    $end   = Carbon::today();
+                    $start = Carbon::today()->startOfDay();
+                    $end   = Carbon::today()->endOfDay();
                     $rangeLabel = 'Today';
                     $expectedTarget = $monthlyTarget / 30;
                 }
                 break;
 
             default: // Today
-                $start = Carbon::today();
-                $end   = Carbon::today();
+                $start = Carbon::today()->startOfDay();
+                $end   = Carbon::today()->endOfDay();
                 $rangeLabel = 'Today';
                 $expectedTarget = $monthlyTarget / 30;
                 break;
         }
 
-        $baseQuery->whereBetween('transactions.created_at', [$start, $end]);
+        $baseQuery->whereBetween('transactions.date', [$start, $end]);
         $transactions = (clone $baseQuery)
-            ->orderBy('transactions.created_at', 'desc')
+            ->orderBy('transactions.date', 'desc')
             ->get();
 
         $dailyGoal = (float) ApplicationConfigurationSetting::get('daily_expected_income', 800000);
@@ -137,11 +137,11 @@ class ReportController extends Controller
 
         if (in_array($range, ['This Year', 'All Time'])) {
             $groupedByPeriod = $transactions
-                ->groupBy(fn($t) => Carbon::parse($t->created_at)->format('Y-M'))
+                ->groupBy(fn($t) => Carbon::parse($t->date)->format('Y-M'))
                 ->map(fn($g) => $g->sum('amount'));
         } else {
             $groupedByPeriod = $transactions
-                ->groupBy(fn($t) => Carbon::parse($t->created_at)->format('Y-m-d'))
+                ->groupBy(fn($t) => Carbon::parse($t->date)->format('Y-m-d'))
                 ->map(fn($g) => $g->sum('amount'));
         }
 
@@ -282,7 +282,7 @@ class ReportController extends Controller
             $employee = Employee::find($employeeId);
 
             $rankings = Transaction::select('employee_id', DB::raw('SUM(amount) total'))
-                ->whereBetween('transactions.created_at', [$start, $end])
+                ->whereBetween('transactions.date', [$start, $end])
                 ->where('transaction_type', $reportType)
                 ->groupBy('employee_id')
                 ->orderByDesc('total')
@@ -397,44 +397,71 @@ class ReportController extends Controller
         }
 
         // Apply Filters (IMPORTANT: BEFORE JOIN)
-        $baseQuery->whereBetween('transactions.created_at', [$startDate, $endDate]);
+        $baseQuery->whereBetween('transactions.date', [$startDate, $endDate]);
 
         if ($employee_id) {
-            $baseQuery->where('transactions.employee_id', $employee_id);
+            $baseQuery->where(function($q) use ($employee_id) {
+                $q->where('transactions.employee_id', $employee_id)
+                  ->orWhere('transactions.initiated_by_user_id', $employee_id);
+            });
         }
 
-        $topEmployers = $baseQuery
+        // Get employee transactions with proper grouping
+        $employeeData = DB::table('transactions')
+            ->where('transactions.transaction_type', $report_type)
+            ->whereBetween('transactions.date', [$startDate, $endDate])
+            ->whereNotNull('transactions.employee_id')
             ->join('employees', 'transactions.employee_id', '=', 'employees.employee_id')
             ->select(
                 DB::raw("CONCAT(employees.first_name, ' ', employees.last_name) AS label"),
+                'transactions.employee_id as performer_id',
                 DB::raw('COUNT(transactions.id) AS invoice_count'),
                 DB::raw('SUM(transactions.amount) AS total_amount')
             )
-            ->groupBy(
-                'transactions.employee_id',
-                'employees.first_name',
-                'employees.last_name'
-            )
-            ->orderByDesc('total_amount')
-            ->limit(10)
+            ->groupBy('transactions.employee_id', 'employees.first_name', 'employees.last_name')
             ->get();
 
-        $rankings = Transaction::select('employee_id', DB::raw('SUM(amount) AS total'))
-            ->whereBetween('transactions.created_at', [$startDate, $endDate])
-            ->where('transaction_type', $report_type)
-            ->groupBy('employee_id')
-            ->orderByDesc('total')
-            ->pluck('employee_id')
-            ->toArray();
+        // Get manager/user transactions
+        $userData = DB::table('transactions')
+            ->where('transactions.transaction_type', $report_type)
+            ->whereBetween('transactions.date', [$startDate, $endDate])
+            ->whereNotNull('transactions.initiated_by_user_id')
+            ->whereNull('transactions.employee_id')
+            ->join('users', 'transactions.initiated_by_user_id', '=', 'users.id')
+            ->select(
+                'users.name AS label',
+                'transactions.initiated_by_user_id as performer_id',
+                DB::raw('COUNT(transactions.id) AS invoice_count'),
+                DB::raw('SUM(transactions.amount) AS total_amount')
+            )
+            ->groupBy('transactions.initiated_by_user_id', 'users.name')
+            ->get();
 
-        $data = $topEmployers->map(function ($row) use ($rankings) {
+        // Log for debugging
+        \Log::info('Employee Data Count: ' . $employeeData->count());
+        \Log::info('User Data Count: ' . $userData->count());
+        \Log::info('Employee Data: ', $employeeData->toArray());
+        \Log::info('User Data: ', $userData->toArray());
+
+        // Merge both collections and sort
+        $topEmployers = $employeeData->concat($userData)
+            ->sortByDesc('total_amount')
+            ->take(10)
+            ->values();
+
+        \Log::info('Top Employers Count: ' . $topEmployers->count());
+        \Log::info('Top Employers: ', $topEmployers->toArray());
+
+        $data = $topEmployers->map(function ($row, $index) {
             return [
                 'Employee'    => $row->label,
                 'Invoices'    => (int) $row->invoice_count,
                 'totalIncome' => number_format((float) $row->total_amount, 2),
-                'rank'        => array_search($row->employee_id, $rankings) + 1,
+                'rank'        => $index + 1,
             ];
         });
+
+        \Log::info('Final Data Array: ', $data->toArray());
 
         return response()->json([
             'status'      => 'success',
@@ -580,7 +607,7 @@ class ReportController extends Controller
                 DB::raw("SUM(CASE WHEN transaction_type = 'Income' THEN amount ELSE 0 END) as total_income"),
                 DB::raw("SUM(CASE WHEN transaction_type = 'Expense' THEN amount ELSE 0 END) as total_expense")
             )
-            ->whereBetween('transactions.created_at', [$startDate, $endDate])
+            ->whereBetween('transactions.date', [$startDate, $endDate])
             ->groupBy(DB::raw($groupExpr))
             ->orderBy(DB::raw($orderExpr), 'asc')
             ->get();
