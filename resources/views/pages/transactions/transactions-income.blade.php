@@ -650,10 +650,10 @@
 
                     // Update the columns configuration to dynamically handle both Income and Expense
                     columns: [{
-                            data: "created_at", // Changed from "date" to "created_at"
+                            data: "date", // Use date column instead of created_at
                             render: function(data) {
                                 if (!data) return 'N/A';
-                                // Show created_at timestamp instead of date: "2026-12-03 20:42"
+                                // Show date timestamp: "2026-12-03 20:42"
                                 return data; // Already formatted by backend as 'Y-m-d H:i'
                             }
                         },

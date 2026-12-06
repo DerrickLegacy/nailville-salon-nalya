@@ -97,11 +97,11 @@ class TransactionController extends Controller
             'service:id,name as service_name,price,category_id',
             'services:id,name,price' // Add eager loading for multiple services
 
-        ])->orderBy('created_at', 'desc'); // Changed from 'date' to 'created_at'
+        ])->orderBy('id', 'desc'); // Order by transaction ID descending (newest first)
 
         // 🔹 Ordering
         $columns = [
-            0 => 'created_at', // Changed from 'date'
+            0 => 'date', // Changed back to 'date' column
             1 => 'service_name', //issue:use sevice name from service table
             2 => 'receipt_id',
             3 => 'employee_id',
@@ -116,7 +116,7 @@ class TransactionController extends Controller
         if (isset($columns[$orderColIndex])) {
             $query->orderBy($columns[$orderColIndex], $orderDir);
         } else {
-            $query->orderBy('created_at', 'desc'); // Changed to created_at desc
+            $query->orderBy('id', 'desc'); // Changed to id desc
         }
 
         // 🔹 Search filter - Use DataTables native search
@@ -165,7 +165,11 @@ class TransactionController extends Controller
             if (!$from && $to) $from = $to->copy()->startOfDay();
             if (!$to && $from) $to = $from->copy()->endOfDay();
 
-            $query->whereBetween('created_at', [$from, $to]);
+            // Use date column for filtering with proper date format
+            $query->whereBetween('date', [
+                $from->format('Y-m-d H:i:s'),
+                $to->format('Y-m-d H:i:s')
+            ]);
         }
 
         if ($request->filled('transaction_type')) {
@@ -185,12 +189,12 @@ class TransactionController extends Controller
 
         $transactions = $query->skip($start)->take($length)->get();
 
-        // 🔹 Format dates - Show full created_at timestamp instead of just date
+        // 🔹 Format dates - Show date column with time
         $transactionsFormatted = $transactions->map(function ($txn) {
             // Convert to array including relationships
             $data = [
                 'id' => $txn->id,
-                'date' => $txn->date ? $txn->date->format('Y-m-d\TH:i:s') : null,
+                'date' => $txn->date ? $txn->date->format('Y-m-d H:i') : null, // Show date with time
                 'created_at' => $txn->created_at ? $txn->created_at->format('Y-m-d H:i') : null,
                 'employee_id' => $txn->employee_id,
                 'employee' => $txn->employee,
@@ -282,7 +286,10 @@ class TransactionController extends Controller
             'payment_method'     => $validated['payment_method'],
             'service_description' => $firstServiceId, // Store first service ID for backward compatibility
             'notes'              => $validated['notes'] ?? null,
-            'date'               => isset($validated['date']) ? date('Y-m-d', strtotime($validated['date'])) : now(),
+            'date'               => isset($validated['date']) 
+                ? \Carbon\Carbon::parse($validated['date'])->setTime(now()->hour, now()->minute, now()->second)->format('Y-m-d H:i:s')
+                : now(),
+            'created_at'         => now(),
         ]);
 
         // Attach services to transaction with user-entered prices
@@ -312,7 +319,7 @@ class TransactionController extends Controller
 
     public function show($id)
     {
-        $transaction = Transaction::with(['employee', 'recordedBy'])->find($id);
+        $transaction = Transaction::with(['employee', 'recordedBy', 'initiatedByUser'])->find($id);
         return view('pages.transactions.details', compact('transaction'));
     }
 
@@ -427,7 +434,7 @@ class TransactionController extends Controller
             'payment_method'     => $validated['payment_method'],
             'service_description' => $serviceDescription,
             'notes'              => $validated['notes'] ?? null,
-            'date'               => DATE('Y-m-d', strtotime($validated['date'])) ?? now(),
+            'date'               => \Carbon\Carbon::parse($validated['date'])->setTime(now()->hour, now()->minute, now()->second)->format('Y-m-d H:i:s') ?? now(),
         ]);
 
         // Update services if service_ids provided (multi-service feature)

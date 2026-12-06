@@ -67,7 +67,13 @@
                     <div>
                         <p class="text-xs uppercase text-gray-400">Serviced By</p>
                         <p class="text-gray-800">
-                            {{ $transaction->employee ? $transaction->employee->first_name . ' ' . $transaction->employee->last_name : 'N/A' }}
+                            @if($transaction->initiatedByUser)
+                                {{ $transaction->initiatedByUser->name }} (Manager)
+                            @elseif($transaction->employee)
+                                {{ $transaction->employee->first_name . ' ' . $transaction->employee->last_name }}
+                            @else
+                                N/A
+                            @endif
                         </p>
                     </div>
 

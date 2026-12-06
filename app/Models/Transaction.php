@@ -29,6 +29,10 @@ class Transaction extends Model
         'updated_at'
     ];
     public $timestamps = true;
+    
+    // Prevent created_at from being updated when editing
+    const CREATED_AT = 'created_at';
+    const UPDATED_AT = 'updated_at';
 
     protected $casts = [
         'date' => 'datetime',

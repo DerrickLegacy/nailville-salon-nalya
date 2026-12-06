@@ -667,15 +667,50 @@
                 },
 
                 loadIncomeData(requestData) {
+                    // Show loading animation
+                    if (typeof GlobalLoading !== 'undefined') {
+                        GlobalLoading.show();
+                    }
+                    
+                    // Failsafe: Hide loading after 15 seconds no matter what
+                    const timeoutId = setTimeout(() => {
+                        console.warn("Loading timeout - forcing hide");
+                        if (typeof GlobalLoading !== 'undefined') {
+                            GlobalLoading.hide();
+                        }
+                    }, 15000);
+                    
                     $.ajax({
                         url: "{{ route('reports.data') }}",
                         method: "GET",
                         data: requestData,
                         dataType: "json",
-                        success: (data) => this.handleIncomeDataSuccess(data),
+                        success: (data) => {
+                            clearTimeout(timeoutId);
+                            console.log("Data received successfully", data);
+                            try {
+                                this.handleIncomeDataSuccess(data);
+                            } catch (error) {
+                                console.error("Error handling income data:", error);
+                            } finally {
+                                // Always hide loading animation
+                                console.log("Hiding loading overlay");
+                                if (typeof GlobalLoading !== 'undefined') {
+                                    GlobalLoading.hide();
+                                }
+                                console.log("Finished hidding loading overlay");
+
+                            }
+                        },
                         error: (xhr, status, error) => {
+                            clearTimeout(timeoutId);
                             console.error("Error loading chart data:", error);
+                            console.error("Response:", xhr.responseText);
                             this.showAlert("Error loading data. Please try again.");
+                            // Hide loading animation on error
+                            if (typeof GlobalLoading !== 'undefined') {
+                                GlobalLoading.hide();
+                            }
                         }
                     });
                 },
@@ -1064,6 +1099,8 @@
 
             // Initialize when document is ready
             $(document).ready(() => {
+                console.log("Document ready");
+                console.log("Loading overlay element exists:", $('#loading-overlay').length > 0);
                 ReportManager.init();
             });
         </script>
