@@ -14,6 +14,7 @@ class Transaction extends Model
 
     protected $fillable = [
         'employee_id',
+        'initiated_by_user_id',
         'recorded_by',
         'transaction_id',
         'receipt_id',
@@ -46,6 +47,12 @@ class Transaction extends Model
     public function recordedBy()
     {
         return $this->belongsTo(User::class, 'recorded_by', 'id');
+    }
+
+    // Relationship to User who initiated the transaction (manager)
+    public function initiatedByUser()
+    {
+        return $this->belongsTo(User::class, 'initiated_by_user_id', 'id');
     }
 
     // Relationship to Service (if applicable)

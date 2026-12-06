@@ -1,4 +1,38 @@
 <x-app-layout>
+    <style>
+        /* Move DataTables search to the right */
+        #transactions-table_wrapper .dt-layout-row:first-child {
+            display: flex !important;
+            justify-content: flex-end !important;
+            align-items: center !important;
+        }
+        
+        #transactions-table_wrapper .dt-layout-row:first-child .dt-search {
+            margin-left: auto !important;
+        }
+        
+        /* Style the search box */
+        #transactions-table_wrapper .dt-search label {
+            font-size: 0.875rem;
+            color: #6B7280;
+            font-weight: 500;
+        }
+        
+        #transactions-table_wrapper .dt-search input {
+            margin-left: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #D1D5DB;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        #transactions-table_wrapper .dt-search input:focus {
+            outline: none;
+            border-color: #8B5CF6;
+            ring: 2px;
+            ring-color: rgba(139, 92, 246, 0.5);
+        }
+    </style>
     <div class="px-2 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8 w-full max-w-9xl mx-auto">
         <div class="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4">
             <div class="mb-4 sm:mb-6 fade-in">
@@ -158,7 +192,7 @@
                                 </div>
                             </div>
 
-                            <!-- Payment Method and Amount Grid -->
+                            <!-- Payment Method Grid -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -174,12 +208,7 @@
                                         <option value="Other">Other</option>
                                     </select>
                                 </div>
-                                <div></div>
-                            </div>
-
-                            <!-- Payment Method, Date, Employee Grid -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                                <div class="sm:col-span-2 lg:col-span-1">
+                                <div class="sm:col-span-1">
                                     <label
                                         class="flex items-center gap-1 text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                         Initiated By (On Behalf of) <span class="text-red-500">*</span>
@@ -200,18 +229,6 @@
                                             @endforeach
                                         </optgroup>
                                     </select>
-                                </div>
-
-
-                                <!-- Amount -->
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                        Amount
-                                    </label>
-                                    <input type="text" id="amount_display"
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 text-sm sm:text-base"
-                                        required>
-                                    <input type="hidden" id="amount" name="amount">
                                 </div>
                             </div>
 
@@ -350,8 +367,9 @@
                     <span class="text-sm text-gray-600 dark:text-gray-400">Loading...</span>
                 </div>
             </div>
+            
             <!-- Table Container -->
-            <div class="relative">
+            <div class="relative mt-3 mx-2">
                 <div class="overflow-x-auto">
                     <div id="transactions-export-wrapper">
                         <table id="transactions-table"
@@ -700,10 +718,15 @@
                             data: null,
                             defaultContent: "-",
                             render: function(data) {
-                                return data.employee && data.employee.first_name && data.employee
-                                    .last_name ?
-                                    data.employee.first_name + " " + data.employee.last_name :
-                                    defaultText;
+                                // Priority: Check for manager (initiatedByUser) first, then employee, then recordedBy
+                                if (data.initiatedByUser && data.initiatedByUser.name) {
+                                    return data.initiatedByUser.name + " (Manager)";
+                                } else if (data.employee && data.employee.first_name && data.employee.last_name) {
+                                    return data.employee.first_name + " " + data.employee.last_name;
+                                } else if (data.recordedBy && data.recordedBy.name) {
+                                    return data.recordedBy.name;
+                                }
+                                return defaultText;
                             }
                         },
                         {

@@ -1,4 +1,41 @@
 <x-app-layout>
+    <style>
+        /* Move DataTables search to the right */
+        #transactions-table_wrapper .dt-layout-row:first-child {
+            display: flex !important;
+            justify-content: flex-end !important;
+            align-items: center !important;
+        }
+        
+        #transactions-table_wrapper .dt-layout-row:first-child .dt-search {
+            margin-left: auto !important;
+        }
+        
+        /* Style the search box */
+       .dt-search label {
+            font-size: 0.875rem;
+            color: #6B7280;
+            font-weight: 500;
+        }
+        
+     .dt-search input {
+            margin-left: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #D1D5DB;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+     .dt-search input:focus {
+            outline: none;
+            border-color: #8B5CF6;
+        }
+        .dt-search {
+  display: flex;
+  justify-content: flex-end; /* Pushes all items to the right */
+  gap: 10px; /* Optional spacing between items */
+}
+    </style>
     <div class="px-2 sm:px-4 lg:px-8 py-4 sm:py-3 lg:py-4 w-full max-w-9xl mx-auto">
         <div class="flex flex-col space-y-2 sm:space-y-0 sm:flex-row sm:justify-between sm:items-start">
             <div class="flex-1">
@@ -352,7 +389,7 @@
             </div>
 
             <!-- Table Container -->
-            <div class="relative mt-3 mx-1">
+            <div class="relative mt-3 mx-2">
                 <div class="overflow-x-auto">
                     <div id="transactions-export-wrapper">
                         <table id="transactions-table"
@@ -648,8 +685,15 @@
                             data: null,
                             defaultContent: "Walkin Client",
                             render: function(data) {
-                                return data.employee.first_name + " " + data.employee.last_name ||
-                                    defaultText;
+                                // Priority: Check for manager (initiatedByUser) first, then employee, then recordedBy
+                                if (data.initiatedByUser && data.initiatedByUser.name) {
+                                    return data.initiatedByUser.name + " (Manager)";
+                                } else if (data.employee && data.employee.first_name && data.employee.last_name) {
+                                    return data.employee.first_name + " " + data.employee.last_name;
+                                } else if (data.recordedBy && data.recordedBy.name) {
+                                    return data.recordedBy.name;
+                                }
+                                return defaultText;
                             }
                         },
                         {
