@@ -1,4 +1,38 @@
 <x-app-layout>
+    <style>
+        /* Move DataTables search to the right */
+        #transactions-table_wrapper .dt-layout-row:first-child {
+            display: flex !important;
+            justify-content: flex-end !important;
+            align-items: center !important;
+        }
+        
+        #transactions-table_wrapper .dt-layout-row:first-child .dt-search {
+            margin-left: auto !important;
+        }
+        
+        /* Style the search box */
+        #transactions-table_wrapper .dt-search label {
+            font-size: 0.875rem;
+            color: #6B7280;
+            font-weight: 500;
+        }
+        
+        #transactions-table_wrapper .dt-search input {
+            margin-left: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #D1D5DB;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        #transactions-table_wrapper .dt-search input:focus {
+            outline: none;
+            border-color: #8B5CF6;
+            ring: 2px;
+            ring-color: rgba(139, 92, 246, 0.5);
+        }
+    </style>
     <div class="px-2 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8 w-full max-w-9xl mx-auto">
         <div class="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4">
             <div class="mb-4 sm:mb-6 fade-in">
@@ -351,7 +385,7 @@
                 </div>
             </div>
             <!-- Table Container -->
-            <div class="relative">
+            <div class="relative mt-3 mx-2">
                 <div class="overflow-x-auto">
                     <div id="transactions-export-wrapper">
                         <table id="transactions-table"

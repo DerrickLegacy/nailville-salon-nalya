@@ -148,3 +148,66 @@
     offset-rotate: auto;
 }
 
+
+/* ============================================================
+   DataTables Global Styles
+   ============================================================ */
+
+/* Move DataTables search to the right */
+.dt-search {
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 10px;
+    align-items: center;
+}
+
+.dt-search label {
+    font-size: 0.875rem;
+    color: #6B7280;
+    font-weight: 500;
+}
+
+.dt-search input {
+    margin-left: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #D1D5DB;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.dt-search input:focus {
+    outline: none;
+    border-color: #8B5CF6;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+}
+
+/* DataTable wrapper layout adjustments */
+.dt-layout-row:first-child {
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+}
+
+.dt-layout-row:first-child .dt-search {
+    margin-left: auto !important;
+}
+
+/* Dark mode support for DataTables search */
+.dark .dt-search label {
+    color: #9CA3AF;
+}
+
+.dark .dt-search input {
+    background-color: #374151;
+    border-color: #4B5563;
+    color: #F3F4F6;
+}
+
+.dark .dt-search input::placeholder {
+    color: #6B7280;
+}
+
+.dark .dt-search input:focus {
+    border-color: #8B5CF6;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+}
