@@ -163,6 +163,7 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::prefix('notifications')->name('notifications.')->group(function () {
         Route::get('/', [App\Http\Controllers\NotificationController::class, 'index'])->name('index');
         Route::get('/list', [App\Http\Controllers\NotificationController::class, 'list'])->name('list');
+        Route::get('/{id}', [App\Http\Controllers\NotificationController::class, 'show'])->name('show');
         Route::post('/{id}/mark-read', [App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('mark-read');
         Route::post('/mark-all-read', [App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('mark-all-read');
         Route::delete('/{id}', [App\Http\Controllers\NotificationController::class, 'destroy'])->name('destroy');

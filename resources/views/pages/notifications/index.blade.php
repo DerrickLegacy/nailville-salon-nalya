@@ -1,147 +1,179 @@
-<x-app-layout class="bg-white">
-    <div class="px-4 sm:px-6 lg:px-8 py-8 w-full max-w-full mx-auto">
-        <!-- Page Header -->
-        <div class="mb-2 flex flex-col md:flex-row md:justify-between md:items-center fade-in">
-            <div>
-                <nav class="flex mb-2" aria-label="Breadcrumb">
-                    <ol class="flex items-center space-x-2 text-sm">
-                        <li><a href="#" class="text-gray-500 hover:text-blue-600">Notifications</a></li>
-                        <li class="flex items-center">
-                            <span class="text-gray-400 mx-2">›</span>
-                            <a href="{{ route('settings.management') }}" class="text-gray-500 hover:text-blue-600">All</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
+<x-app-layout class="bg-gray-50">
+    <div class="px-4 sm:px-6 lg:px-8 py-8 w-full max-w-9xl mx-auto">
+        
         <!-- Header -->
-        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6">
-            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Notifications</h1>
+        <div class="mb-6">
+            <nav class="flex mb-2" aria-label="Breadcrumb">
+                <ol class="flex items-center space-x-2 text-sm text-gray-500">
+                    <li><a href="{{ route('dashboard') }}" class="hover:text-gray-700">Dashboard</a></li>
+                    <li class="flex items-center">
+                        <span class="text-gray-400 mx-2">/</span>
+                        <span class="text-gray-700">Notifications</span>
+                    </li>
+                </ol>
+            </nav>
+            <h1 class="text-2xl font-semibold text-gray-900">Notifications</h1>
+            <p class="text-sm text-gray-500 mt-1">You have {{ $unreadCount }} unread messages.</p>
+        </div>
+
+        <!-- Filter Tabs and Mark All Read Button -->
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+                <a href="{{ route('notifications.index') }}" 
+                   class="px-4 py-2 text-sm font-medium rounded-md {{ !request('filter') ? 'bg-gray-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300' }}">
+                    All
+                </a>
+                <a href="{{ route('notifications.index', ['filter' => 'unread']) }}" 
+                   class="px-4 py-2 text-sm font-medium rounded-md {{ request('filter') === 'unread' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300' }}">
+                    Unread
+                </a>
+                <a href="{{ route('notifications.index', ['filter' => 'read']) }}" 
+                   class="px-4 py-2 text-sm font-medium rounded-md {{ request('filter') === 'read' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300' }}">
+                    Read
+                </a>
+            </div>
 
             @if($unreadCount > 0)
             <form action="{{ route('notifications.mark-all-read') }}" method="POST">
                 @csrf
                 <button type="submit"
-                    class="mt-4 sm:mt-0 px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors">
-                    Mark All as Read ({{ $unreadCount }})
+                    class="px-4 py-2 bg-[#8200DB] text-white text-sm font-medium rounded-md hover:bg-[#6a00b8] transition-colors">
+                    Mark all as read
                 </button>
             </form>
             @endif
         </div>
 
         <!-- Notifications List -->
-        <div class="space-y-4">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
             @forelse($notifications as $notification)
-            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 
-                        {{ !$notification->is_read ? 'border-l-4 border-l-violet-500' : '' }}
-                        hover:shadow-md hover:ml-20 transition-shadow">
-                <div class="p-6">
-                    <div class="flex items-start justify-between">
-                        <div class="flex-1">
-                            <!-- Title with Priority Badge -->
-                            <div class="flex items-center space-x-3 mb-2">
-                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-                                    {{ $notification->title }}
-                                </h3>
+            
+            @php 
+                $isUnread = !$notification->isReadBy(auth()->id());
+            @endphp
 
-                                @if($notification->priority === 'high' || $notification->priority === 'critical')
-                                <span class="px-2 py-1 text-xs font-semibold rounded-full
-                                             {{ $notification->priority === 'critical' ? 'bg-red-100 text-red-800' : 'bg-orange-100 text-orange-800' }}">
-                                    {{ ucfirst($notification->priority) }}
-                                </span>
-                                @endif
+            <!-- Notification Row -->
+            <div class="group flex items-start gap-4 p-5 border-b border-gray-200 last:border-0 hover:bg-gray-50 transition-colors {{ $isUnread ? 'bg-blue-50/30' : '' }}">
+                
+                <!-- Avatar with Initials -->
+                <div class="flex-shrink-0">
+                    @if($notification->actor)
+                        <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-semibold text-sm">
+                            {{ strtoupper(substr($notification->actor->name, 0, 2)) }}
+                        </div>
+                    @else
+                        <div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-semibold text-sm">
+                            AD
+                        </div>
+                    @endif
+                </div>
 
-                                @if(!$notification->is_read)
-                                <span class="px-2 py-1 text-xs font-semibold rounded-full bg-violet-100 text-violet-800">
-                                    New
-                                </span>
-                                @endif
-                            </div>
+                <!-- Content -->
+                <div class="flex-1 min-w-0">
+                    <!-- Title -->
+                    <h3 class="text-sm font-semibold text-gray-900 mb-2">
+                        {{ $notification->title }}
+                    </h3>
 
-                            <!-- Message -->
-                            <p class="text-gray-700 dark:text-gray-300 whitespace-pre-line mb-3">
-                                {{ $notification->message }}
-                            </p>
+                    <!-- Description -->
+                    <p class="text-sm text-gray-600 mb-3">
+                        {{ $notification->message }}
+                    </p>
 
-                            <!-- Meta Info -->
-                            <div class="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
-                                <span class="flex items-center">
-                                    <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
-                                    </svg>
-                                    {{ $notification->created_at->diffForHumans() }}
-                                </span>
+                    <!-- Meta Info Row -->
+                    <div class="flex items-center flex-wrap gap-x-4 gap-y-2 text-sm">
+                        <!-- User Name with Icon -->
+                        @if($notification->actor)
+                        <div class="flex items-center gap-1.5 text-gray-700">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                            <span class="font-medium">{{ $notification->actor->name }}</span>
+                        </div>
+                        @endif
 
-                                <span class="px-2 py-1 rounded-full text-xs
-                                             {{ $notification->category === 'goal' ? 'bg-green-100 text-green-800' : '' }}
-                                             {{ $notification->category === 'alert' ? 'bg-red-100 text-red-800' : '' }}
-                                             {{ $notification->category === 'insight' ? 'bg-blue-100 text-blue-800' : '' }}
-                                             {{ $notification->category === 'income' ? 'bg-emerald-100 text-emerald-800' : '' }}
-                                             {{ $notification->category === 'expense' ? 'bg-orange-100 text-orange-800' : '' }}">
-                                    {{ ucfirst($notification->category) }}
-                                </span>
-                            </div>
+                        <!-- Time with Icon -->
+                        <div class="flex items-center gap-1.5 text-gray-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>{{ $notification->created_at->diffForHumans() }}</span>
                         </div>
 
-                        <!-- Action Buttons -->
-                        <div class="ml-4 flex items-center space-x-2">
-                            @if(!$notification->is_read)
-                            <button onclick="markAsRead({{ $notification->id }})"
-                                class="p-2 text-gray-400 hover:text-green-600 dark:hover:text-green-400 transition-colors rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20"
-                                title="Mark as read">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                </svg>
-                            </button>
-                            @endif
-
-                            <button onclick="deleteNotification({{ $notification->id }})"
-                                class="p-2 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20"
-                                title="Delete notification">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
-                            </button>
+                        <!-- Amount -->
+                        @if($notification->amount)
+                        <div class="font-semibold {{ $notification->category === 'income' ? 'text-green-600' : 'text-orange-600' }}">
+                            UGX {{ number_format($notification->amount, 0) }}
                         </div>
+                        @endif
+
+                        <!-- Receipt ID -->
+                        @if($notification->receipt_id)
+                        <div class="text-purple-600 font-medium">
+                            Receipt: {{ $notification->receipt_id }}
+                        </div>
+                        @endif
+
+                        <!-- Category Badge -->
+                        @if($notification->category)
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                            {{ $notification->category === 'income' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700' }}">
+                            {{ ucfirst($notification->category) }}
+                        </span>
+                        @endif
                     </div>
                 </div>
+
+                <!-- Action Buttons - Always Visible -->
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <a href="{{ route('notifications.show', $notification->id) }}" 
+                       class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
+                       title="View">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                    </a>
+                    
+                    <button onclick="deleteNotification({{ $notification->id }})"
+                        class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                        title="Delete">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </div>
+
             </div>
             @empty
-            <div class="text-center py-12">
+            <div class="text-center py-16 px-4">
                 <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
-                <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No notifications</h3>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">You're all caught up!</p>
+                <h3 class="mt-4 text-sm font-medium text-gray-900">No notifications</h3>
+                <p class="mt-1 text-sm text-gray-500">
+                    @if(request('filter') === 'unread')
+                        You don't have any unread notifications
+                    @elseif(request('filter') === 'read')
+                        You don't have any read notifications
+                    @else
+                        You're all caught up!
+                    @endif
+                </p>
             </div>
             @endforelse
         </div>
 
         <!-- Pagination -->
+        @if($notifications->hasPages())
         <div class="mt-6">
             {{ $notifications->links() }}
         </div>
+        @endif
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        function markAsRead(id) {
-            fetch(`/notifications/${id}/mark-read`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        location.reload();
-                    }
-                })
-                .catch(error => console.error('Error:', error));
-        }
-
         function deleteNotification(id) {
             Swal.fire({
                 title: 'Delete Notification?',

@@ -303,12 +303,32 @@ class TransactionController extends Controller
             }
         }
 
+        // Get service names for notification
+        $serviceNames = Service::whereIn('id', $validated['service_ids'])->pluck('name')->toArray();
+        
         // Create notification
         Notification::create([
             'type' => 'transaction',
+            'action_type' => 'created',
+            'resource_type' => 'transaction',
+            'resource_id' => $transaction->id,
+            'actor_id' => Auth::id(),
+            'amount' => $totalAmount,
+            'receipt_id' => $validated['receipt_id'] ?? null,
             'title' => "New {$transaction->transaction_type} Created",
-            'message' => "A new {$transaction->transaction_type} transaction of {$transaction->amount} has been recorded with " . count($validated['service_ids']) . " service(s).",
-            'data' => ['transaction_id' => $transaction->id, 'action' => 'create'],
+            'message' => "A new {$transaction->transaction_type} transaction of UGX " . number_format($totalAmount, 0) . " has been recorded with " . count($validated['service_ids']) . " service(s).",
+            'data' => [
+                'transaction_id' => $transaction->id,
+                'action' => 'create',
+                'payment_method' => $validated['payment_method'],
+                'customer_name' => $validated['customer_name'] ?? null,
+            ],
+            'details' => [
+                'services' => $serviceNames,
+                'payment_method' => $validated['payment_method'],
+                'customer_name' => $validated['customer_name'] ?? 'Walk-in Customer',
+                'employee' => $employeeId ? Employee::find($employeeId)->name : ($initiatedByUserId ? User::find($initiatedByUserId)->name : 'N/A'),
+            ],
             'priority' => 'medium',
             'category' => $transaction->transaction_type === 'Income' ? 'income' : 'expense',
             'is_read' => false
@@ -333,10 +353,25 @@ class TransactionController extends Controller
             // Create notification
             Notification::create([
                 'type' => 'transaction',
+                'action_type' => 'deleted',
+                'resource_type' => 'transaction',
+                'resource_id' => $transactionData['id'],
+                'actor_id' => Auth::id(),
+                'amount' => $transactionData['amount'],
+                'receipt_id' => $transactionData['receipt_id'] ?? null,
                 'title' => "Transaction Deleted",
-                'message' => "A {$transactionData['transaction_type']} transaction of {$transactionData['amount']} has been deleted.",
-                'data' => ['transaction_id' => $transactionData['id'], 'action' => 'delete'],
-                'priority' => 'medium',
+                'message' => "A {$transactionData['transaction_type']} transaction of UGX " . number_format($transactionData['amount'], 0) . " has been deleted.",
+                'data' => [
+                    'transaction_id' => $transactionData['id'],
+                    'action' => 'delete',
+                    'payment_method' => $transactionData['payment_method'] ?? null,
+                ],
+                'details' => [
+                    'transaction_type' => $transactionData['transaction_type'],
+                    'payment_method' => $transactionData['payment_method'] ?? 'N/A',
+                    'deleted_by' => Auth::user()->name,
+                ],
+                'priority' => 'high',
                 'category' => $transactionData['transaction_type'] === 'Income' ? 'income' : 'expense',
                 'is_read' => false
             ]);
@@ -454,12 +489,37 @@ class TransactionController extends Controller
             $transaction->services()->sync($syncData);
         }
 
+        // Get service names for notification if services were updated
+        $serviceNames = [];
+        if (isset($validated['service_ids']) && is_array($validated['service_ids'])) {
+            $serviceNames = Service::whereIn('id', $validated['service_ids'])->pluck('name')->toArray();
+        }
+        
         // Create notification
         Notification::create([
             'type' => 'transaction',
+            'action_type' => 'updated',
+            'resource_type' => 'transaction',
+            'resource_id' => $transaction->id,
+            'actor_id' => Auth::id(),
+            'amount' => $transaction->amount,
+            'receipt_id' => $validated['receipt_id'] ?? null,
             'title' => "Transaction Updated",
-            'message' => "A {$transaction->transaction_type} transaction has been updated from {$oldAmount} to {$transaction->amount}.",
-            'data' => ['transaction_id' => $transaction->id, 'action' => 'update'],
+            'message' => "A {$transaction->transaction_type} transaction has been updated from UGX " . number_format($oldAmount, 0) . " to UGX " . number_format($transaction->amount, 0) . ".",
+            'data' => [
+                'transaction_id' => $transaction->id,
+                'action' => 'update',
+                'old_amount' => $oldAmount,
+                'new_amount' => $transaction->amount,
+            ],
+            'details' => [
+                'services' => $serviceNames,
+                'payment_method' => $validated['payment_method'],
+                'customer_name' => $validated['customer_name'] ?? 'Walk-in Customer',
+                'old_amount' => $oldAmount,
+                'new_amount' => $transaction->amount,
+                'updated_by' => Auth::user()->name,
+            ],
             'priority' => 'medium',
             'category' => $transaction->transaction_type === 'Income' ? 'income' : 'expense',
             'is_read' => false
