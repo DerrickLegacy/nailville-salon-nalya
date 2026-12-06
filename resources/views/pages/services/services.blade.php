@@ -461,8 +461,24 @@
                         orderable: false,
                         searchable: false,
                         render: function(data, type, row) {
+                            const statusBtn = row.status === 'Active' 
+                                ? `<button class="btn-toggle-status px-2 py-1 bg-orange-500 text-white rounded hover:bg-orange-600 flex items-center space-x-1" data-id="${row.id}" data-status="${row.status}" title="Deactivate">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path>
+                                    </svg>
+                                    <span class="hidden sm:inline">Deactivate</span>
+                                </button>`
+                                : `<button class="btn-toggle-status px-2 py-1 bg-green-500 text-white rounded hover:bg-green-600 flex items-center space-x-1" data-id="${row.id}" data-status="${row.status}" title="Activate">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <span class="hidden sm:inline">Activate</span>
+                                </button>`;
+                                
                             return `
                             <div class="flex space-x-2 justify-center">
+                                ${statusBtn}
+                                
                                 <!-- Edit Button -->
                                 <button class="btn-edit px-3 py-1 bg-purple-500 text-white rounded hover:bg-purple-600 flex items-center space-x-1"
                                         data-id="${row.id}" title="Edit">
@@ -567,6 +583,49 @@
                                     'Error!',
                                     xhr.responseJSON?.message ||
                                     'Failed to delete service',
+                                    'error'
+                                );
+                            }
+                        });
+                    }
+                });
+            });
+
+            // Toggle Status Handler
+            $(document).on('click', '.btn-toggle-status', function() {
+                const serviceId = $(this).data('id');
+                const currentStatus = $(this).data('status');
+                const newStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
+                const action = newStatus === 'Active' ? 'activate' : 'deactivate';
+
+                Swal.fire({
+                    title: action.charAt(0).toUpperCase() + action.slice(1) + ' Service?',
+                    text: `Are you sure you want to ${action} this service?`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: newStatus === 'Active' ? '#10b981' : '#f59e0b',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: `Yes, ${action} it!`
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: `/admin/services/${serviceId}/toggle-status`,
+                            type: 'PATCH',
+                            headers: {
+                                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                            },
+                            success: function(response) {
+                                if (response.success) {
+                                    Swal.fire('Success!', response.message, 'success');
+                                    table.ajax.reload();
+                                } else {
+                                    Swal.fire('Error!', response.message, 'error');
+                                }
+                            },
+                            error: function(xhr) {
+                                Swal.fire(
+                                    'Error!',
+                                    xhr.responseJSON?.message || 'Failed to update service status',
                                     'error'
                                 );
                             }

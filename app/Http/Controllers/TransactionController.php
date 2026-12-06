@@ -249,6 +249,24 @@ class TransactionController extends Controller
             'date'              => 'nullable|date',
         ]);
 
+        // Check if any selected service is miscellaneous/unknown/others and validate notes requirement
+        if ($validated['transaction_type'] === 'Expense' && !empty($validated['service_ids'])) {
+            $services = Service::whereIn('id', $validated['service_ids'])->get();
+            $requiresNotes = $services->contains(function ($service) {
+                $serviceName = strtolower($service->name);
+                return str_contains($serviceName, 'miscellaneous') || 
+                       str_contains($serviceName, 'unknown') || 
+                       str_contains($serviceName, 'others') ||
+                       str_contains($serviceName, 'other');
+            });
+            
+            if ($requiresNotes && empty(trim($validated['notes'] ?? ''))) {
+                return redirect()->back()
+                    ->withErrors(['notes' => 'Description/Notes are required for Miscellaneous, Unknown, or Other expense types. Please provide clear details about this expense.'])
+                    ->withInput();
+            }
+        }
+
         // Handle employee_id - could be employee ID or user_X format
         $employeeId = null;
         $initiatedByUserId = null;
@@ -421,6 +439,24 @@ class TransactionController extends Controller
             'notes'             => 'nullable|string',
             'date'              => 'nullable|date',
         ]);
+
+        // Check if any selected service is miscellaneous/unknown/others and validate notes requirement
+        if ($validated['transaction_type'] === 'Expense' && !empty($validated['service_ids'])) {
+            $services = Service::whereIn('id', $validated['service_ids'])->get();
+            $requiresNotes = $services->contains(function ($service) {
+                $serviceName = strtolower($service->name);
+                return str_contains($serviceName, 'miscellaneous') || 
+                       str_contains($serviceName, 'unknown') || 
+                       str_contains($serviceName, 'others') ||
+                       str_contains($serviceName, 'other');
+            });
+            
+            if ($requiresNotes && empty(trim($validated['notes'] ?? ''))) {
+                return redirect()->back()
+                    ->withErrors(['notes' => 'Description/Notes are required for Miscellaneous, Unknown, or Other expense types. Please provide clear details about this expense.'])
+                    ->withInput();
+            }
+        }
 
         // Handle employee_id - could be employee ID or user_X format
         $employeeId = null;

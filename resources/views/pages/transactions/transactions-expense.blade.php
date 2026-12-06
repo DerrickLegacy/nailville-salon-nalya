@@ -235,10 +235,19 @@
                             <!-- Notes -->
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Notes
+                                    Notes <span id="notes-required-indicator" class="text-red-500 hidden">*</span>
                                 </label>
                                 <textarea name="notes" id="notes" rows="3"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 text-sm sm:text-base resize-none"></textarea>
+                                @error('notes')
+                                    <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                                @enderror
+                                <p id="notes-hint" class="mt-1 text-xs text-gray-500 dark:text-gray-400 hidden">
+                                    <svg class="w-4 h-4 inline mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                                    </svg>
+                                    <strong>Required:</strong> Description/Notes are mandatory for Miscellaneous, Unknown, or Other expense types.
+                                </p>
                             </div>
 
                             <!-- Recorded By -->
@@ -441,6 +450,8 @@
                     priceInput.val(defaultPrice);
                 }
                 
+                // Check if notes are required for miscellaneous services
+                checkMiscellaneousService();
                 calculateTotal();
             });
             
@@ -523,10 +534,63 @@
                 } else {
                     $('.remove-service-btn').hide();
                 }
+                
+                // Check miscellaneous service after any change
+                checkMiscellaneousService();
             }
+            
+            // Check if any selected service requires notes
+            function checkMiscellaneousService() {
+                let requiresNotes = false;
+                
+                $('.service-select').each(function() {
+                    let serviceName = $(this).find('option:selected').text().toLowerCase();
+                    if (serviceName.includes('miscellaneous') || 
+                        serviceName.includes('unknown') || 
+                        serviceName.includes('others') ||
+                        serviceName.includes('other')) {
+                        requiresNotes = true;
+                        return false; // break loop
+                    }
+                });
+                
+                if (requiresNotes) {
+                    $('#notes-required-indicator').removeClass('hidden');
+                    $('#notes-hint').removeClass('hidden');
+                    $('#notes').addClass('border-red-300').attr('required', true);
+                } else {
+                    $('#notes-required-indicator').addClass('hidden');
+                    $('#notes-hint').addClass('hidden');
+                    $('#notes').removeClass('border-red-300').removeAttr('required');
+                }
+            }
+            
+            // Form submission validation
+            $('#transactionForm').on('submit', function(e) {
+                let requiresNotes = false;
+                
+                $('.service-select').each(function() {
+                    let serviceName = $(this).find('option:selected').text().toLowerCase();
+                    if (serviceName.includes('miscellaneous') || 
+                        serviceName.includes('unknown') || 
+                        serviceName.includes('others') ||
+                        serviceName.includes('other')) {
+                        requiresNotes = true;
+                        return false;
+                    }
+                });
+                
+                if (requiresNotes && !$('#notes').val().trim()) {
+                    e.preventDefault();
+                    alert('Description/Notes are required for Miscellaneous, Unknown, or Other expense types. Please provide clear details about this expense.');
+                    $('#notes').focus().addClass('border-red-500');
+                    return false;
+                }
+            });
             
             // Initial state
             updateRemoveButtons();
+            checkMiscellaneousService();
         });
     </script>
     <!-- Main DataTable Script -->
