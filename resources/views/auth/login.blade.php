@@ -82,7 +82,6 @@
     </script>
 
 
-
     @if (session('status'))
     <div class="mb-4 font-medium text-sm text-green-600 dark:text-green-400">
         {{ session('status') }}
@@ -132,6 +131,11 @@
             const buttonText = document.getElementById('loginButtonText');
             const spinner = document.getElementById('loginSpinner');
             
+            // Show global loading
+            if (typeof GlobalLoading !== 'undefined') {
+                GlobalLoading.show();
+            }
+            
             // Disable button and show loading state
             button.disabled = true;
             button.classList.add('opacity-75', 'cursor-not-allowed');
@@ -150,6 +154,11 @@
                 button.classList.remove('opacity-75', 'cursor-not-allowed');
                 buttonText.classList.remove('hidden');
                 spinner.classList.add('hidden');
+            }
+            
+            // Hide global loading
+            if (typeof GlobalLoading !== 'undefined') {
+                GlobalLoading.hide();
             }
         });
     </script>

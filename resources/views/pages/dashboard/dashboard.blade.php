@@ -232,6 +232,9 @@
                                         Date
                                     </th>
                                     <th class="px-2 sm:px-4 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                        Receipt ID
+                                    </th>
+                                    <th class="px-2 sm:px-4 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Service
                                     </th>
                                     <th class="px-2 sm:px-4 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
@@ -329,31 +332,45 @@
 
     function renderTable(data, type = "income") {
         let rows = '';
+        const baseUrl = "{{ url('/') }}";
 
         data.forEach(trx => {
             var service_or_desc = '';
 
-            // These specific employeeFirstName/LastName variables aren't used in the final template anymore, you can remove them if you like:
-            // const employeeFirstName = trx.employee?.first_name ?? '';
-            // const employeeLastName = trx.employee?.last_name ?? '-'; 
-
-            if (type === 'income') {
-                // Corrected: Wrapped the template literal in backticks
-                service_or_desc = `${trx.service?.name ?? '-'}`;
+            // Get service name(s) - check multiple services first, then single service
+            if (trx.services && trx.services.length > 0) {
+                // Multiple services - show comma-separated
+                service_or_desc = trx.services.map(s => s.name).join(', ');
+                // Truncate if too long
+                if (service_or_desc.length > 50) {
+                    service_or_desc = service_or_desc.substring(0, 50) + '...';
+                }
+            } else if (trx.service && trx.service.name) {
+                // Single service
+                service_or_desc = trx.service.name;
             } else {
-                service_or_desc = trx.service_description;
+                // Fallback
+                service_or_desc = '-';
             }
 
+            // Build detail URL
+            const detailUrl = `${baseUrl}/transactions/records-details/${trx.id}`;
+
             rows += `
-            <tr class="hover:bg-purple-50 dark:hover:bg-gray-700 transition-colors">
-                <td class="px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-900 dark:text-gray-100 whitespace-nowrap">${formatDate(trx.created_at)}</td>
+            <tr class="hover:bg-purple-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" onclick="window.location.href='${detailUrl}'">
+                <td class="px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-900 dark:text-gray-100 whitespace-nowrap">${formatDate(trx.date)}</td>
                 
-                <!-- Use the service_or_desc variable we set above -->
+                <!-- Receipt ID in purple -->
+                <td class="px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-purple-600 dark:text-purple-400 font-medium">
+                    ${trx.receipt_id || '-'}
+                </td>
+                
+                <!-- Service name(s) -->
                 <td class="px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-900 dark:text-gray-100">${service_or_desc}</td>
                 
-                <!-- Employee name display (using optional chaining safely) -->
+                <!-- Employee/Manager name display (check manager first, then employee) -->
                 <td class="px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-900 dark:text-gray-100">
-                    ${trx.employee ? `${trx.employee?.first_name} ${trx.employee?.last_name}` : 'N/A'}
+                    ${trx.initiated_by_user ? `${trx.initiated_by_user.name} (Manager)` : (trx.employee ? `${trx.employee?.first_name} ${trx.employee?.last_name}` : 'N/A')}
                 </td>                
                 
                 <td class="px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-900 dark:text-gray-100">${trx.payment_method}</td>

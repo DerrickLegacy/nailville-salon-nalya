@@ -122,9 +122,9 @@ class ReportController extends Controller
                 break;
         }
 
-        $baseQuery->whereBetween('created_at', [$start, $end]);
+        $baseQuery->whereBetween('transactions.created_at', [$start, $end]);
         $transactions = (clone $baseQuery)
-            ->orderBy('created_at', 'desc')
+            ->orderBy('transactions.created_at', 'desc')
             ->get();
 
         $dailyGoal = (float) ApplicationConfigurationSetting::get('daily_expected_income', 800000);
@@ -282,7 +282,7 @@ class ReportController extends Controller
             $employee = Employee::find($employeeId);
 
             $rankings = Transaction::select('employee_id', DB::raw('SUM(amount) total'))
-                ->whereBetween('created_at', [$start, $end])
+                ->whereBetween('transactions.created_at', [$start, $end])
                 ->where('transaction_type', $reportType)
                 ->groupBy('employee_id')
                 ->orderByDesc('total')
@@ -397,7 +397,7 @@ class ReportController extends Controller
         }
 
         // Apply Filters (IMPORTANT: BEFORE JOIN)
-        $baseQuery->whereBetween('created_at', [$startDate, $endDate]);
+        $baseQuery->whereBetween('transactions.created_at', [$startDate, $endDate]);
 
         if ($employee_id) {
             $baseQuery->where('transactions.employee_id', $employee_id);
@@ -420,7 +420,7 @@ class ReportController extends Controller
             ->get();
 
         $rankings = Transaction::select('employee_id', DB::raw('SUM(amount) AS total'))
-            ->whereBetween('created_at', [$startDate, $endDate])
+            ->whereBetween('transactions.created_at', [$startDate, $endDate])
             ->where('transaction_type', $report_type)
             ->groupBy('employee_id')
             ->orderByDesc('total')
@@ -580,7 +580,7 @@ class ReportController extends Controller
                 DB::raw("SUM(CASE WHEN transaction_type = 'Income' THEN amount ELSE 0 END) as total_income"),
                 DB::raw("SUM(CASE WHEN transaction_type = 'Expense' THEN amount ELSE 0 END) as total_expense")
             )
-            ->whereBetween('created_at', [$startDate, $endDate])
+            ->whereBetween('transactions.created_at', [$startDate, $endDate])
             ->groupBy(DB::raw($groupExpr))
             ->orderBy(DB::raw($orderExpr), 'asc')
             ->get();

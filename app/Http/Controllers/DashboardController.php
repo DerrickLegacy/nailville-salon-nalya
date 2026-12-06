@@ -37,7 +37,9 @@ class DashboardController extends Controller
         $selectColumns = [
             'id', // Always good to have the ID
             'employee_id',
+            'initiated_by_user_id',
             'transaction_id',
+            'receipt_id',
             'amount',
             'transaction_type',
             'payment_method',
@@ -51,9 +53,17 @@ class DashboardController extends Controller
             ->with(['employee' => function ($query) {
                 $query->select('employee_id', 'first_name', 'last_name');
             }])
+            // Load manager who initiated transaction:
+            ->with(['initiatedByUser' => function ($query) {
+                $query->select('id', 'name');
+            }])
             // Only load essential service info:
             ->with(['service' => function ($query) {
                 $query->select('id', 'name');
+            }])
+            // Load multiple services for multi-service transactions:
+            ->with(['services' => function ($query) {
+                $query->select('services.id', 'services.name');
             }])
             ->where('transaction_type', $type)
             ->orderBy('date', 'desc')
