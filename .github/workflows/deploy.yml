@@ -53,6 +53,12 @@ jobs:
             echo "Using directory under: $PROJECT_DIR"
             cd $PROJECT_DIR || exit 1
 
+            # Pull latest code from git
+            echo "Pulling latest code from git..."
+            git fetch origin
+            git reset --hard origin/${{ github.ref_name }}
+            echo "✔ Code updated from git"
+
             # Copy correct env file
             echo "Copy correct env file"
             cp $ENV_FILE .env
