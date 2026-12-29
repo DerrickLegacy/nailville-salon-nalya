@@ -1,217 +1,241 @@
-<x-app-layout class="bg-gray-50">
-    <div class="px-4 sm:px-6 lg:px-8 py-8 w-full max-w-9xl mx-auto">
-        
-        <!-- Header -->
-        <div class="mb-6">
-            <nav class="flex mb-2" aria-label="Breadcrumb">
-                <ol class="flex items-center space-x-2 text-sm text-gray-500">
-                    <li><a href="{{ route('dashboard') }}" class="hover:text-gray-700">Dashboard</a></li>
-                    <li class="flex items-center">
-                        <span class="text-gray-400 mx-2">/</span>
-                        <span class="text-gray-700">Notifications</span>
-                    </li>
-                </ol>
-            </nav>
-            <h1 class="text-2xl font-semibold text-gray-900">Notifications</h1>
-            <p class="text-sm text-gray-500 mt-1">You have {{ $unreadCount }} unread messages.</p>
-        </div>
+<x-app-layout class="bg-[#f7f8fa]">
+    {{-- <div class="px-4 sm:px-6 lg:px-8 py-8 w-full max-w-9xl mx-auto"> --}}
 
-        <!-- Filter Tabs and Mark All Read Button -->
-        <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2">
-                <a href="{{ route('notifications.index') }}" 
-                   class="px-4 py-2 text-sm font-medium rounded-md {{ !request('filter') ? 'bg-gray-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300' }}">
-                    All
-                </a>
-                <a href="{{ route('notifications.index', ['filter' => 'unread']) }}" 
-                   class="px-4 py-2 text-sm font-medium rounded-md {{ request('filter') === 'unread' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300' }}">
-                    Unread
-                </a>
-                <a href="{{ route('notifications.index', ['filter' => 'read']) }}" 
-                   class="px-4 py-2 text-sm font-medium rounded-md {{ request('filter') === 'read' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300' }}">
-                    Read
-                </a>
+    <div class="mx-auto w-full max-w-9xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <nav class="mb-3 flex items-center gap-2 text-xs text-gray-500 sm:text-sm" aria-label="Breadcrumb">
+                    <a href="{{ route('dashboard') }}" class="hover:text-gray-900">Dashboard</a><span>/</span><span
+                        class="font-medium text-gray-800">Notifications</span>
+                </nav>
+                <h1 class="text-2xl font-bold tracking-tight text-gray-900">Notifications</h1>
+                <p class="mt-1 text-xs text-gray-500 sm:text-sm">You have {{ number_format($unreadCount) }} unread
+                    messages</p>
             </div>
-
-            @if($unreadCount > 0)
-            <form action="{{ route('notifications.mark-all-read') }}" method="POST">
-                @csrf
-                <button type="submit"
-                    class="px-4 py-2 bg-[#8200DB] text-white text-sm font-medium rounded-md hover:bg-[#6a00b8] transition-colors">
-                    Mark all as read
-                </button>
-            </form>
+            @if ($unreadCount > 0)
+                <form action="{{ route('notifications.mark-all-read') }}" method="POST">
+                    @csrf
+                    <button
+                        class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#6258dc] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5147ca] sm:w-auto">
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd"
+                                d="M16.704 5.29a1 1 0 010 1.414l-7.1 7.1a1 1 0 01-1.414 0l-3.1-3.1a1 1 0 011.414-1.414l2.393 2.393 6.393-6.393a1 1 0 011.414 0z"
+                                clip-rule="evenodd" />
+                        </svg>
+                        Mark all as read
+                    </button>
+                </form>
             @endif
         </div>
 
-        <!-- Notifications List -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        <div class="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div class="inline-flex w-fit overflow-hidden rounded-md border border-violet-300 bg-white" role="group" aria-label="Notification status">
+                <a href="{{ route('notifications.index', request()->except('filter')) }}" class="border-r border-violet-200 px-3 py-2 text-xs font-medium sm:text-sm {{ !request('filter') ? 'bg-violet-100 text-violet-900' : 'text-gray-700 hover:bg-violet-50' }}">All</a>
+                <a href="{{ route('notifications.index', array_merge(request()->except('filter'), ['filter' => 'unread'])) }}" class="border-r border-violet-200 px-3 py-2 text-xs font-medium sm:text-sm {{ request('filter') === 'unread' ? 'bg-violet-100 text-violet-900' : 'text-gray-700 hover:bg-violet-50' }}">Unread ({{ number_format($unreadCount) }})</a>
+                <a href="{{ route('notifications.index', array_merge(request()->except('filter'), ['filter' => 'read'])) }}" class="px-3 py-2 text-xs font-medium sm:text-sm {{ request('filter') === 'read' ? 'bg-violet-100 text-violet-900' : 'text-gray-700 hover:bg-violet-50' }}">Read</a>
+            </div>
+
+            <form id="notification-filters" method="GET" action="{{ route('notifications.index') }}" class="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 xl:flex xl:w-auto xl:items-center">
+                @if(request('filter'))<input type="hidden" name="filter" value="{{ request('filter') }}">@endif
+                <label class="min-w-0"><span class="sr-only">Notification type</span>
+                    <select name="category" class="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-violet-500 focus:ring-violet-500 xl:w-36">
+                        <option value="">All types</option>
+                        <option value="income" @selected(request('category') === 'income')>Income</option>
+                        <option value="expense" @selected(request('category') === 'expense')>Expense</option>
+                    </select>
+                </label>
+                <label class="min-w-0"><span class="sr-only">Sort notifications by date</span>
+                    <select name="sort" class="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-violet-500 focus:ring-violet-500 xl:w-40">
+                        <option value="newest" @selected(request('sort', 'newest') === 'newest')>Newest first</option>
+                        <option value="oldest" @selected(request('sort') === 'oldest')>Oldest first</option>
+                    </select>
+                </label>
+                <div class="min-w-0 sm:col-span-2 xl:col-span-1"><x-datepicker class="w-full" /></div>
+                <label class="relative min-w-0 sm:col-span-2 xl:col-span-1 xl:w-56"><span class="sr-only">Search notifications</span>
+                    <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke-width="1.8"/><path stroke-linecap="round" stroke-width="1.8" d="m16 16 4 4"/></svg>
+                    <input type="search" name="search" value="{{ request('search') }}" placeholder="Search..." class="h-10 w-full rounded-md border border-gray-300 bg-white pl-9 pr-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-violet-500 focus:ring-violet-500">
+                </label>
+                <button type="submit" class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-violet-300 bg-white px-3 text-sm font-medium text-violet-800 shadow-sm hover:bg-violet-50 sm:col-span-2 xl:col-span-1">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="1.8" d="M4 6h16M7 12h10m-7 6h4"/></svg>Filter
+                </button>
+            </form>
+        </div>
+
+        <section class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm"
+            aria-label="Notifications">
+            @if ($notifications->count())
+                <div class="border-b border-gray-200 bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-700 sm:px-4">
+                    Today</div>
+            @endif
             @forelse($notifications as $notification)
-            
-            @php 
-                $isUnread = !$notification->isReadBy(auth()->id());
-            @endphp
-
-            <!-- Notification Row -->
-            <div class="group flex items-start gap-4 p-5 border-b border-gray-200 last:border-0 hover:bg-gray-50 transition-colors {{ $isUnread ? 'bg-blue-50/30' : '' }}">
-                
-                <!-- Avatar with Initials -->
-                <div class="flex-shrink-0">
-                    @if($notification->actor)
-                        <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-semibold text-sm">
-                            {{ strtoupper(substr($notification->actor->name, 0, 2)) }}
-                        </div>
-                    @else
-                        <div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-semibold text-sm">
-                            AD
-                        </div>
-                    @endif
-                </div>
-
-                <!-- Content -->
-                <div class="flex-1 min-w-0">
-                    <!-- Title -->
-                    <h3 class="text-sm font-semibold text-gray-900 mb-2">
-                        {{ $notification->title }}
-                    </h3>
-
-                    <!-- Description -->
-                    <p class="text-sm text-gray-600 mb-3">
-                        {{ $notification->message }}
-                    </p>
-
-                    <!-- Meta Info Row -->
-                    <div class="flex items-center flex-wrap gap-x-4 gap-y-2 text-sm">
-                        <!-- User Name with Icon -->
-                        @if($notification->actor)
-                        <div class="flex items-center gap-1.5 text-gray-700">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                            </svg>
-                            <span class="font-medium">{{ $notification->actor->name }}</span>
-                        </div>
-                        @endif
-
-                        <!-- Time with Icon -->
-                        <div class="flex items-center gap-1.5 text-gray-500">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span>{{ $notification->created_at->diffForHumans() }}</span>
-                        </div>
-
-                        <!-- Amount -->
-                        @if($notification->amount)
-                        <div class="font-semibold {{ $notification->category === 'income' ? 'text-green-600' : 'text-orange-600' }}">
-                            UGX {{ number_format($notification->amount, 0) }}
-                        </div>
-                        @endif
-
-                        <!-- Receipt ID -->
-                        @if($notification->receipt_id)
-                        <div class="text-purple-600 font-medium">
-                            Receipt: {{ $notification->receipt_id }}
-                        </div>
-                        @endif
-
-                        <!-- Category Badge -->
-                        @if($notification->category)
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
-                            {{ $notification->category === 'income' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700' }}">
-                            {{ ucfirst($notification->category) }}
-                        </span>
-                        @endif
+                @php
+                    $isUnread = !$notification->isReadBy(auth()->id());
+                    $category = strtolower($notification->category ?? '');
+                    $initials = $notification->actor
+                        ? strtoupper(
+                            collect(explode(' ', trim($notification->actor->name)))
+                                ->take(2)
+                                ->map(fn($part) => substr($part, 0, 1))
+                                ->implode(''),
+                        )
+                        : 'NV';
+                @endphp
+                <article data-notification-row data-category="{{ $category }}" data-url="{{ route('notifications.show', $notification->id) }}" role="link" tabindex="0"
+                    class="flex min-h-[82px] cursor-pointer items-start gap-3 border-b border-gray-200 px-3 py-3 last:border-b-0 hover:bg-violet-100/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 sm:items-center sm:gap-4 sm:px-4 sm:py-3.5 {{ $isUnread ? 'bg-violet-50/70' : 'bg-white' }}">
+                    <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+                        <span class="h-2 w-2 rounded-full {{ $isUnread ? 'bg-[#6d63d9]' : 'bg-transparent' }}"
+                            aria-label="{{ $isUnread ? 'Unread' : 'Read' }}"></span>
+                        <div
+                            class="flex h-9 w-9 items-center justify-center rounded-full bg-[#f0edff] text-xs font-semibold text-[#373082]">
+                            {{ $initials }}</div>
                     </div>
-                </div>
-
-                <!-- Action Buttons - Always Visible -->
-                <div class="flex items-center gap-2 flex-shrink-0">
-                    <a href="{{ route('notifications.show', $notification->id) }}" 
-                       class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
-                       title="View">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                    </a>
-                    
-                    <button onclick="deleteNotification({{ $notification->id }})"
-                        class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                        title="Delete">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                    </button>
-                </div>
-
-            </div>
+                    <div class="min-w-0 flex-1">
+                        <h2 class="text-sm font-semibold leading-5 text-gray-900">{{ $notification->title }}</h2>
+                        <p class="mt-0.5 break-words text-xs leading-5 text-gray-600 sm:text-sm">
+                            {{ $notification->message }}</p>
+                        <div
+                            class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-gray-500 sm:text-xs">
+                            @if ($notification->actor)
+                                <span>{{ $notification->actor->name }}</span><span aria-hidden="true">·</span>
+                            @endif
+                            <span>{{ $notification->created_at->diffForHumans() }}</span>
+                            @if ($notification->receipt_id)
+                                <span aria-hidden="true">·</span><span>Receipt: {{ $notification->receipt_id }}</span>
+                            @endif
+                            @if ($category)
+                                <span aria-hidden="true">·</span><span
+                                    class="rounded px-2 py-0.5 font-medium {{ $category === 'income' ? 'bg-emerald-100 text-emerald-800' : ($category === 'expense' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700') }}">{{ ucfirst($category) }}</span>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-0.5 self-start sm:self-center">
+                        @if ($isUnread)
+                            <button type="button" onclick="event.stopPropagation(); markNotificationRead({{ $notification->id }}, this)"
+                                class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-violet-200 bg-violet-100 text-violet-700 transition hover:border-violet-300 hover:bg-violet-200 hover:text-violet-900"
+                                title="Mark as read" aria-label="Mark as read">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                        d="m5 12 4 4L19 6" />
+                                </svg>
+                            </button>
+                        @else
+                            <span class="inline-flex h-9 w-9" aria-hidden="true"></span>
+                        @endif
+                        <a href="{{ route('notifications.show', $notification->id) }}" onclick="event.stopPropagation()"
+                            class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-700 transition hover:bg-sky-100 hover:text-sky-900"
+                            title="View" aria-label="View notification">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                    d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+                                <circle cx="12" cy="12" r="2.5" stroke-width="1.8" />
+                            </svg>
+                        </a>
+                        <button type="button" onclick="event.stopPropagation(); deleteNotification({{ $notification->id }})"
+                            class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 hover:text-rose-900"
+                            title="Delete" aria-label="Delete notification">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                    d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3" />
+                            </svg>
+                        </button>
+                    </div>
+                </article>
             @empty
-            <div class="text-center py-16 px-4">
-                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-                <h3 class="mt-4 text-sm font-medium text-gray-900">No notifications</h3>
-                <p class="mt-1 text-sm text-gray-500">
-                    @if(request('filter') === 'unread')
-                        You don't have any unread notifications
-                    @elseif(request('filter') === 'read')
-                        You don't have any read notifications
-                    @else
-                        You're all caught up!
-                    @endif
-                </p>
-            </div>
+                <div class="px-5 py-16 text-center">
+                    <svg class="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                            d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 01-6 0v-1m6 0H9" />
+                    </svg>
+                    <h2 class="mt-3 text-sm font-semibold text-gray-900">No notifications</h2>
+                    <p class="mt-1 text-sm text-gray-500">
+                        @if (request('filter') === 'unread')
+                            You don't have any unread notifications.
+                        @elseif(request('filter') === 'read')
+                            You don't have any read notifications.@elseYou're all caught up!
+                        @endif
+                    </p>
+                </div>
             @endforelse
-        </div>
-
-        <!-- Pagination -->
-        @if($notifications->hasPages())
-        <div class="mt-6">
-            {{ $notifications->links() }}
-        </div>
+        </section>
+        @if ($notifications->hasPages())
+            <div class="mt-5">{{ $notifications->links() }}</div>
         @endif
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        const notificationFilters = document.getElementById('notification-filters');
+        const notificationDateInput = document.getElementById('dateSelect');
+        const requestedNotificationDates = @json(request('dateSelect'));
+
+        document.querySelectorAll('#notification-filters select').forEach(select => {
+            select.addEventListener('change', () => notificationFilters.requestSubmit());
+        });
+        notificationDateInput?.addEventListener('dateRangeSelected', () => {
+            if (notificationDateInput._flatpickr?.selectedDates.length === 2) notificationFilters.requestSubmit();
+        });
+
+        document.querySelectorAll('[data-notification-row]').forEach(row => {
+            row.addEventListener('click', event => {
+                if (event.target.closest('button, a, input, select')) return;
+                window.location.href = row.dataset.url;
+            });
+            row.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    window.location.href = row.dataset.url;
+                }
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (requestedNotificationDates && notificationDateInput?._flatpickr) {
+                notificationDateInput._flatpickr.setDate(requestedNotificationDates.split(' - '), false);
+            }
+        });
+
+        function markNotificationRead(id, button) {
+            fetch(`/notifications/${id}/mark-read`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) throw new Error('Request failed');
+                    button.closest('[data-notification-row]')?.remove();
+                })
+                .catch(() => Swal.fire('Error', 'Could not mark notification as read.', 'error'));
+        }
+
         function deleteNotification(id) {
             Swal.fire({
-                title: 'Delete Notification?',
-                text: "This action cannot be undone!",
+                title: 'Delete notification?',
+                text: 'This action cannot be undone.',
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: '#EF4444',
-                cancelButtonColor: '#6B7280',
-                confirmButtonText: 'Yes, delete it!',
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Delete',
                 cancelButtonText: 'Cancel'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    fetch(`/notifications/${id}`, {
-                            method: 'DELETE',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                            }
-                        })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.success) {
-                                Swal.fire({
-                                    title: 'Deleted!',
-                                    text: 'Notification has been deleted.',
-                                    icon: 'success',
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Error:', error);
-                            Swal.fire('Error!', 'Failed to delete notification.', 'error');
-                        });
-                }
+            }).then(result => {
+                if (!result.isConfirmed) return;
+                fetch(`/notifications/${id}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                        }
+                    })
+                    .then(response => response.json()).then(data => {
+                        if (data.success) location.reload();
+                        else throw new Error('Delete failed');
+                    })
+                    .catch(() => Swal.fire('Error', 'Failed to delete notification.', 'error'));
             });
         }
     </script>

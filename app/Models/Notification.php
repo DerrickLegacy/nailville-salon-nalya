@@ -105,10 +105,6 @@ class Notification extends Model
             $this->users()->attach($userId, ['read_at' => now()]);
         }
 
-        // Update global is_read flag on first read
-        if (!$this->is_read) {
-            $this->update(['is_read' => true, 'read_at' => now()]);
-        }
     }
 
     public function reads()
