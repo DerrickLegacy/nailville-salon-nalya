@@ -20,7 +20,7 @@
             .rotate-90 {
                 transform: rotate(90deg);
             }
-
+production
             .accordion-icon {
                 transition: transform 0.2s ease-in-out;
                 display: inline-block;

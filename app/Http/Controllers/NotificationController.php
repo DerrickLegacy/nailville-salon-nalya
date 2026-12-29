@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notification;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -11,15 +12,15 @@ class NotificationController extends Controller
     /**
      * Display notification feed for current user
      */
-    public function index()
+    public function index(Request $request)
     {
         $userId = Auth::id();
-        $filter = request('filter'); // Get filter parameter
+        $filter = $request->input('filter');
+        $sort = $request->input('sort', 'newest') === 'oldest' ? 'oldest' : 'newest';
 
         $query = Notification::with(['actor', 'users'])
             ->withCount('reads')
-            ->forUser($userId)
-            ->orderBy('created_at', 'desc');
+            ->forUser($userId);
 
         // Apply filters
         if ($filter === 'unread') {
@@ -30,7 +31,39 @@ class NotificationController extends Controller
             });
         }
 
-        $notifications = $query->paginate(20)->appends(['filter' => $filter]);
+        if ($category = trim((string) $request->input('category'))) {
+            $query->where('category', $category);
+        }
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($builder) use ($search) {
+                $builder->where('title', 'like', "%{$search}%")
+                    ->orWhere('message', 'like', "%{$search}%")
+                    ->orWhere('receipt_id', 'like', "%{$search}%")
+                    ->orWhere('actor_name', 'like', "%{$search}%");
+            });
+        }
+
+        if ($dateRange = trim((string) $request->input('dateSelect'))) {
+            try {
+                $dates = array_map('trim', explode(' - ', $dateRange, 2));
+                $start = Carbon::parse($dates[0])->startOfDay();
+                $end = Carbon::parse($dates[1] ?? $dates[0])->endOfDay();
+                if ($start->gt($end)) {
+                    [$start, $end] = [$end->copy()->startOfDay(), $start->copy()->endOfDay()];
+                }
+                $query->whereBetween('created_at', [$start, $end]);
+            } catch (\Throwable $exception) {
+                // Ignore an invalid date filter and keep the notification feed available.
+            }
+        }
+
+        // Keep notifications dated in the future after elapsed notifications; otherwise
+        // clock-skewed records can appear ahead of genuinely recent activity.
+        $query->orderByRaw('CASE WHEN created_at > ? THEN 1 ELSE 0 END ASC', [now()->toDateTimeString()])
+            ->orderBy('created_at', $sort === 'oldest' ? 'asc' : 'desc')
+            ->orderBy('id', $sort === 'oldest' ? 'asc' : 'desc');
+        $notifications = $query->paginate(20)->appends($request->query());
 
         $unreadCount = Notification::unreadForUser($userId)
             ->forUser($userId)
